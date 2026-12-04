@@ -1,90 +1,37 @@
 
 <!DOCTYPE html>
-<html>
-<head>
-<title>StockPilot AI - Dashboard</title>
+<html><head><title>StockPilot</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#f1f5f9;color:#0f172a;font-family:Arial;display:flex;min-height:100vh}
-.sidebar{background:#0f172a;color:white;width:220px;padding:20px;flex-shrink:0}
-.sidebar h2{color:#22c55e;margin:0 0 5px 0}
-.sidebar p{color:#94a3b8;font-size:13px;margin:0 0 25px 0}
-.menu{padding:12px;border-radius:8px;margin-bottom:8px}
-.menu.active{background:#1e293b;border-left:4px solid #22c55e}
-.main{flex:1;padding:20px;min-width:0}
-.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
-.cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin:18px 0}
-.card{background:white;padding:16px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.06)}
-.card small{color:#64748b}
-.card h1{margin:8px 0 0 0;font-size:28px}
-.green{color:#16a34a}.red{color:#dc2626}.blue{color:#2563eb}
-input{width:100%;padding:12px;border-radius:10px;border:1px solid #cbd5e1;font-size:15px}
-table{width:100%;background:white;border-radius:12px;overflow:hidden;border-collapse:collapse;margin-top:12px}
-th{background:#0f172a;color:white;text-align:left;padding:12px;font-size:13px}
-td{padding:12px;border-bottom:1px solid #e2e8f0;font-size:14px}
-.badge{padding:5px 10px;border-radius:20px;font-size:12px;font-weight:bold}
-.ok{background:#dcfce7;color:#166534}.low{background:#fee2e2;color:#991b1b}
-button{border:none;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:bold}
-.add{background:#22c55e;color:white}.minus{background:#fee2e2;color:#991b1b}
-.refresh{background:#2563eb;color:white;padding:11px 16px;border-radius:10px;width:100%;margin-top:12px}
-@media(max-width:700px){.cards{grid-template-columns:1fr 1fr}.main{padding:12px}}
-</style>
-</head>
-<body>
-<div class="sidebar">
-<h2>StockPilot</h2>
-<p>Steve Collection</p>
-<div class="menu active">📊 Dashboard</div>
-<div class="menu">📦 Inventory</div>
-<div class="menu">⚠️ Low Stock</div>
-<div class="menu">⚙️ Settings</div>
-</div>
-<div class="main">
-<div class="top"><div><h1 style="margin:0">Dashboard</h1><p style="color:#64748b;margin:5px 0">Live Stock - Steve Collection</p></div><div>🟢 Live</div></div>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f9;font-family:Arial;color:#0f172a}
+.top{background:#0f172a;color:#fff;padding:16px}.top b{color:#22c55e;font-size:22px}.top p{color:#94a3b8;margin:4px 0 0;font-size:13px}
+.wrap{padding:12px}.cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.card{background:#fff;padding:14px;border-radius:12px;text-align:center}.card small{color:#64748b}.card h1{margin:6px 0 0;font-size:24px}
+input{width:100%;padding:12px;border-radius:10px;border:1px solid #cbd5e1;margin:12px 0;font-size:15px}
+table{width:100%;background:#fff;border-radius:12px;border-collapse:collapse;overflow:hidden}
+th{background:#0f172a;color:#fff;text-align:left;padding:10px;font-size:12px}td{padding:10px;border-bottom:1px solid #e2e8f0;font-size:13px}
+.ok{background:#dcfce7;color:#166534;padding:4px 8px;border-radius:20px;font-size:11px;font-weight:bold}.low{background:#fee2e2;color:#991b1b;padding:4px 8px;border-radius:20px;font-size:11px;font-weight:bold}
+button{border:none;padding:7px 10px;border-radius:8px;font-weight:bold;cursor:pointer}.add{background:#22c55e;color:#fff}.minus{background:#fee2e2;color:#991b1b}
+.ref{background:#2563eb;color:#fff;padding:12px;width:100%;margin-top:12px;border-radius:10px}
+</style></head><body>
+<div class="top"><b>StockPilot</b><p>Steve Collection • 🟢 Live</p></div>
+<div class="wrap">
 <div class="cards">
-<div class="card"><small>Total Products</small><h1 class="blue" id="total">0</h1></div>
-<div class="card"><small>Good Stock</small><h1 class="green" id="good">0</h1></div>
-<div class="card"><small>Need Reorder</small><h1 class="red" id="lowCount">0</h1></div>
+<div class="card"><small>Total</small><h1 style="color:#2563eb" id="total">0</h1></div>
+<div class="card"><small>Good</small><h1 style="color:#16a34a" id="good">0</h1></div>
+<div class="card"><small>Reorder</small><h1 style="color:#dc2626" id="lowCount">0</h1></div>
 </div>
 <input id="search" placeholder="🔍 Search product..." oninput="render()">
-<table><thead><tr><th>Product</th><th>Qty</th><th>Status</th><th>Action</th></tr></thead><tbody id="list"><tr><td colspan="4">Loading from Sheets...</td></tr></tbody></table>
-<button class="refresh" onclick="loadData()">🔄 Refresh from Sheets</button>
+<table><thead><tr><th>Product</th><th>Qty</th><th>Status</th><th>Action</th></tr></thead><tbody id="list"><tr><td colspan="4">Loading...</td></tr></tbody></table>
+<button class="ref" onclick="loadData()">🔄 Refresh</button>
 </div>
 <script>
-const SHEET_ID="1rp7qEaog9RU2D75VYiVlKRqjYX3y7417xBqm9RbLh6c";
-const SHEET_NAME="Inventory";
-const URL=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${SHEET_NAME}`;
+const ID="1rp7qEaog9RU2D75VYiVlKRqjYX3y7417xBqm9RbLh6c";
+const URL=`https://docs.google.com/spreadsheets/d/${ID}/gviz/tq?tqx=out:csv&sheet=Inventory`;
 let stock=[];
-async function loadData(){
-document.getElementById("list").innerHTML="<tr><td colspan='4'>Loading from Sheets...</td></tr>";
-try{const res=await fetch(URL);const text=await res.text();stock=parseCSV(text);render();}
-catch(e){document.getElementById("list").innerHTML="<tr><td colspan='4'>Cannot load Sheet. Check Share = Anyone with link can view.</td></tr>";}
-}
-function parseCSV(text){
-const lines=text.split("\n").filter(l=>l.trim()!=="");
-const headers=lines[0].split(",").map(h=>h.replace(/"/g,"").trim().toLowerCase());
-const idxName=headers.findIndex(h=>h.includes("product"));
-const idxQty=headers.findIndex(h=>h.includes("quant"));
-const idxUnit=headers.findIndex(h=>h.includes("unit"));
-const idxLow=headers.findIndex(h=>h.includes("reorder")||h.includes("low")||h.includes("threshold")||h.includes("min"));
-return lines.slice(1).map(line=>{
-const cols=line.match(/(".*?"|[^",]+)(?=\s*,|\s*$)/g)||[];
-const c=cols.map(x=>x.replace(/^"|"$/g,"").trim());
-return{name:c[idxName]||"",qty:Number(c[idxQty])||0,unit:c[idxUnit]||"",min:Number(c[idxLow])||0};
-}).filter(i=>i.name);
-}
-function render(){
-const q=document.getElementById("search").value.toLowerCase();
-const filtered=stock.filter(i=>i.name.toLowerCase().includes(q));
-let low=stock.filter(i=>i.qty<=i.min).length;
-document.getElementById("total").innerText=stock.length;
-document.getElementById("good").innerText=stock.length-low;
-document.getElementById("lowCount").innerText=low;
-if(filtered.length===0){document.getElementById("list").innerHTML="<tr><td colspan='4'>No items found.</td></tr>";return;}
-let html="";
-filtered.forEach((item,i)=>{
-let isLow=item.qty<=item.min;
-html+=`<tr><td><b>${item.name}</b></td><td>${item.qty} ${item.unit}</td><td><span class="badge ${isLow?'low':'ok'}">${isLow?'REORDER':'OK'}</span></td><td><button class="minus" onclick="change(${i},-1)">-1</button> <button class="add" onclick="change(${i},1)">+1</button></td></tr>`;
-});
-document
+async function loadData(){try{const r=await fetch(URL);const t=await r.text();stock=parse(t);render();}catch(e){document.getElementById("list").innerHTML="<tr><td colspan='4'>No network. Press Refresh.</td></tr>";}}
+function parse(t){const l=t.split("\n").filter(x=>x.trim());const h=l[0].split(",").map(x=>x.replace(/"/g,"").trim().toLowerCase());const n=h.findIndex(x=>x.includes("product"));const q=h.findIndex(x=>x.includes("quant"));const u=h.findIndex(x=>x.includes("unit"));const m=h.findIndex(x=>x.includes("reorder")||x.includes("min")||x.includes("low"));return l.slice(1).map(x=>{const c=(x.match(/(".*?"|[^",]+)(?=\s*,|\s*$)/g)||[]).map(y=>y.replace(/^"|"$/g,"").trim());return{name:c[n]||"",qty:Number(c[q])||0,unit:c[u]||"",min:Number(c[m])||0};}).filter(i=>i.name);}
+function render(){const q=document.getElementById("search").value.toLowerCase();const f=stock.filter(i=>i.name.toLowerCase().includes(q));let low=stock.filter(i=>i.qty<=i.min).length;document.getElementById("total").innerText=stock.length;document.getElementById("good").innerText=stock.length-low;document.getElementById("lowCount").innerText=low;if(!f.length){document.getElementById("list").innerHTML="<tr><td colspan='4'>No items</td></tr>";return;}document.getElementById("list").innerHTML=f.map((it,i)=>{let L=it.qty<=it.min;return `<tr><td><b>${it.name}</b></td><td>${it.qty} ${it.unit}</td><td><span class="${L?'low':'ok'}">${L?'REORDER':'OK'}</span></td><td><button class="minus" onclick="chg(${i},-1)">-1</button> <button class="add" onclick="chg(${i},1)">+1</button></td></tr>`}).join("");}
+function chg(i,a){stock[i].qty=Math.max(0,stock[i].qty+a);render();}
+loadData();
+</script></body></html>
