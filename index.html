@@ -1,51 +1,40 @@
+
 <!DOCTYPE html>
 <html>
 <head>
-<title>StockPilot AI</title>
+<title>StockPilot AI - Steve Collection</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 body{background:#0f172a;color:white;font-family:Arial;padding:20px}
 .card{background:#1e293b;padding:15px;border-radius:12px;margin-bottom:12px}
 .red{color:#ef4444;font-weight:bold}
 .green{color:#22c55e;font-weight:bold}
-button{background:#22c55e;color:white;border:none;padding:10px 15px;border-radius:8px;width:100%;margin-top:5px}
-input{width:100%;padding:10px;border-radius:8px;border:none;margin-top:5px}
+button{background:#22c55e;color:white;border:none;padding:10px 15px;border-radius:8px;width:48%;margin-top:5px}
+button.remove{background:#ef4444}
 </style>
 </head>
 <body>
 <h1>StockPilot AI</h1>
-<p>Stock monitoring • Reorder intelligence • Alerts</p>
-
-<div class="card">
-<b>Safety Gloves</b><br>18 pairs - Min: 50<br>
-<span class="red">REORDER!</span>
-</div>
-
-<div class="card">
-<b>Engine Oil</b><br>13 litres - Min: 30<br>
-<span class="red">REORDER!</span>
-</div>
-
-<div class="card">
-<b>Safety Boots</b><br>8 pairs - Min: 20<br>
-<span class="red">REORDER!</span>
-</div>
-
-<div class="card">
-<b>Rice</b><br>42 bags - Min: 25<br>
-<span class="green">OK</span>
-</div>
-
-<div class="card">
-<b>Indomie</b><br>65 cartons - Min: 30<br>
-<span class="green">OK</span>
-</div>
-
-<h3>Add / Remove Stock</h3>
-<input id="item" placeholder="Example: Safety Gloves">
-<input id="qty" type="number" placeholder="How many?">
-<button onclick="alert('Saved! We go join am to Sheets next')">Save</button>
-
-<p style="color:#fbbf24">3 items need reorder • Vercel FREE - No payment</p>
+<p>Steve Collection - Live Stock</p>
+<div id="list"></div>
+<script>
+let stock = [
+  {name:"Safety Gloves", qty:100, unit:"Pieces", min:20},
+  {name:"Rice", qty:50, unit:"Bags", min:20},
+  {name:"Oil", qty:30, unit:"Gallons", min:5},
+  {name:"Indomie", qty:40, unit:"Cartons", min:15},
+  {name:"Safety Helmet", qty:60, unit:"Pieces", min:10},
+];
+function render(){
+  let html = "";
+  stock.forEach((item, i) => {
+    let low = item.qty <= item.min;
+    html += `<div class="card"><b>${item.name}</b> - <span class="${low ? 'red' : 'green'}">${low ? 'REORDER' : 'OK'}</span><br><h2>${item.qty} ${item.unit}</h2><small>Reorder at: ${item.min} ${item.unit}</small><br><button class="remove" onclick="change(${i},-1)">Remove -1</button> <button onclick="change(${i},1)">Add +1</button></div>`;
+  });
+  document.getElementById("list").innerHTML = html;
+}
+function change(i, amt){ stock[i].qty = Math.max(0, stock[i].qty + amt); render(); }
+render();
+</script>
 </body>
 </html>
