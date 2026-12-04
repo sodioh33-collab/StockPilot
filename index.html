@@ -34,12 +34,54 @@ button{border:none;padding:11px 15px;border-radius:9px;cursor:pointer;font-weigh
 .menu2{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin-top:14px}
 .menu2 div{background:white;padding:13px 5px;border-radius:10px;text-align:center;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,0.06)}
 .menu2 div.active{background:#0f172a;color:white}
+.topbtn{background:#334155;color:white;padding:10px 14px;border-radius:10px;font-size:15px}
+.adminBox{background:white;padding:16px;border-radius:12px;margin-bottom:12px}
+.clientRow{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #e2e8f0}
+.del{background:#fee2e2;color:#991b1b}
 </style>
 </head>
 <body>
-<div class="header"><div><b>Stock<span>Pilot</span></b><small>Steve Collection</small></div><div class="live">🟢 Live</div></div>
-<div class="main">
-<div class="title"><h1>Dashboard</h1><p>Live Stock - Steve Collection</p></div>
+<div class="header"><div><b>Stock<span>Pilot</span></b><small id="shopName">StockPilot AI</small></div><div><button class="topbtn" onclick="logout()">Logout</button> <span class="live">🟢 Live</span></div></div>
+
+<!-- LOGIN -->
+<div class="main" id="loginPage">
+<div class="title"><h1>Welcome to StockPilot</h1><p>Enter your Shop Code to see your stock</p></div>
+<div class="adminBox">
+<h3>Client Login</h3>
+<input id="shopCode" placeholder="Enter Shop Code e.g. STEVE123">
+<button class="addbtn" onclick="clientLogin()">Enter My Shop →</button>
+<p style="color:#64748b;font-size:14px">Demo Code: <b>STEVE123</b> for Steve Collection</p>
+</div>
+<div class="adminBox">
+<h3>Admin Only</h3>
+<input id="adminPass" type="password" placeholder="Admin Password">
+<button class="addbtn" style="background:#0f172a" onclick="adminLogin()">Admin Login</button>
+<p style="color:#64748b;font-size:14px">Default password: <b>admin123</b> - change am for code</p>
+</div>
+</div>
+
+<!-- ADMIN PAGE -->
+<div class="main" id="adminPage" style="display:none">
+<div class="title"><h1>Admin - Add Clients</h1><p>Only you fit see this page. Add new client here.</p></div>
+<div class="adminBox">
+<h3>➕ Add New Client</h3>
+<input id="cName" placeholder="Shop Name e.g. John Store">
+<input id="cCode" placeholder="Shop Code e.g. JOHN123 - give client this code">
+<input id="cSheet" placeholder="Google Sheet ID - copy from Sheet link">
+<input id="cPhone" placeholder="Client Phone / WhatsApp (optional)">
+<button class="save" style="padding:14px;border:none;border-radius:10px;font-size:17px;font-weight:bold;cursor:pointer;width:100%;background:#22c55e;color:white" onclick="addClient()">✅ Save Client</button>
+<p style="color:#64748b;font-size:13px;margin-top:8px">How to get Sheet ID: Open client Sheet -> copy link -> the long ID between /d/ and /edit is the Sheet ID.</p>
+</div>
+<div class="adminBox">
+<h3>All Clients (<span id="clientCount">0</span>)</h3>
+<div id="clientList"></div>
+</div>
+<button class="addbtn" style="background:#0f172a" onclick="showLogin()">Back to Login</button>
+</div>
+
+<!-- DASHBOARD -->
+<div class="main" id="dashPage" style="display:none">
+<div class="title"><h1>Dashboard</h1><p id="dashSub">Live Stock</p></div>
 <div class="cards">
 <div class="card"><small>Total Products</small><h1 class="blue" id="total">0</h1></div>
 <div class="card"><small>Good Stock</small><h1 class="green" id="good">0</h1></div>
@@ -60,15 +102,69 @@ button{border:none;padding:11px 15px;border-radius:9px;cursor:pointer;font-weigh
 <button class="refresh" onclick="loadData()">🔄 Refresh from Sheets</button>
 <div class="menu2"><div class="active">📊 Dashboard</div><div>📦 Inventory</div><div>⚠️ Low Stock</div><div>⚙️ Settings</div></div>
 </div>
+
 <script>
-const SHEET_ID="1rp7qEaog9RU2D75VYiVlKRqjYX3y7417xBqm9RbLh6c";
-const SHEET_NAME="Inventory";
-const URL=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${SHEET_NAME}`;
+const ADMIN_PASS="admin123";
+let clients = JSON.parse(localStorage.getItem("sp_clients")||"null");
+if(!clients){
+  clients=[{name:"Steve Collection",code:"STEVE123",sheet:"1rp7qEaog9RU2D75VYiVlKRqjYX3y7417xBqm9RbLh6c",phone:""}];
+  localStorage.setItem("sp_clients",JSON.stringify(clients));
+}
+let currentClient=null;
 let stock=[];
+const SHEET_NAME="Inventory";
+
+function saveClients(){localStorage.setItem("sp_clients",JSON.stringify(clients));}
+function showLogin(){document.getElementById("loginPage").style.display="block";document.getElementById("adminPage").style.display="none";document.getElementById("dashPage").style.display="none";}
+function logout(){currentClient=null;showLogin();}
+function adminLogin(){
+  if(document.getElementById("adminPass").value===ADMIN_PASS){
+    document.getElementById("loginPage").style.display="none";
+    document.getElementById("adminPage").style.display="block";
+    renderClients();
+  } else alert("Wrong admin password");
+}
+function clientLogin(){
+  let code=document.getElementById("shopCode").value.trim().toUpperCase();
+  let found=clients.find(c=>c.code.toUpperCase()===code);
+  if(!found){alert("Shop Code not found. Ask Admin for correct code.");return;}
+  currentClient=found;
+  document.getElementById("shopName").innerText=found.name;
+  document.getElementById("dashSub").innerText="Live Stock - "+found.name;
+  document.getElementById("loginPage").style.display="none";
+  document.getElementById("dashPage").style.display="block";
+  loadData();
+}
+function addClient(){
+  let name=document.getElementById("cName").value.trim();
+  let code=document.getElementById("cCode").value.trim().toUpperCase();
+  let sheet=document.getElementById("cSheet").value.trim();
+  let phone=document.getElementById("cPhone").value.trim();
+  if(!name||!code||!sheet){alert("Fill Shop Name, Shop Code and Sheet ID");return;}
+  if(clients.find(c=>c.code.toUpperCase()===code)){alert("This Shop Code don already exist");return;}
+  clients.push({name,code,sheet,phone});
+  saveClients();renderClients();
+  document.getElementById("cName").value="";document.getElementById("cCode").value="";document.getElementById("cSheet").value="";document.getElementById("cPhone").value="";
+  alert(name+" don add! Give client this code: "+code);
+}
+function renderClients(){
+  document.getElementById("clientCount").innerText=clients.length;
+  let html="";
+  clients.forEach((c,i)=>{
+    html+=`<div class="clientRow"><div><b>${c.name}</b><br><small>Code: ${c.code} | Sheet: ${c.sheet.substring(0,12)}...</small></div><button class="del" onclick="deleteClient(${i})">Delete</button></div>`;
+  });
+  document.getElementById("clientList").innerHTML=html||"No clients yet";
+}
+function deleteClient(i){
+  if(!confirm("Delete "+clients[i].name+"?"))return;
+  clients.splice(i,1);saveClients();renderClients();
+}
 async function loadData(){
-document.getElementById("list").innerHTML="<tr><td colspan='4'>Loading from Sheets...</td></tr>";
-try{const res=await fetch(URL);const text=await res.text();stock=parseCSV(text);render();}
-catch(e){document.getElementById("list").innerHTML="<tr><td colspan='4'>Cannot load Sheet. Check Share = Anyone with link can view.</td></tr>";}
+  if(!currentClient) return;
+  document.getElementById("list").innerHTML="<tr><td colspan='4'>Loading from Sheets...</td></tr>";
+  const URL=`https://docs.google.com/spreadsheets/d/${currentClient.sheet}/gviz/tq?tqx=out:csv&sheet=${SHEET_NAME}`;
+  try{const res=await fetch(URL);const text=await res.text();stock=parseCSV(text);render();}
+  catch(e){document.getElementById("list").innerHTML="<tr><td colspan='4'>Cannot load Sheet. Check Share = Anyone with link can view.</td></tr>";}
 }
 function parseCSV(text){
 const lines=text.split("\n").filter(l=>l.trim()!=="");
@@ -112,7 +208,6 @@ document.getElementById("newName").value="";document.getElementById("newQty").va
 hideForm();render();
 alert(n+" don add! Make sure you add am for Google Sheet too, so e no disappear when you press Refresh.");
 }
-loadData();setInterval(loadData,30000);
 </script>
 </body>
 </html>
