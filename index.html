@@ -10,9 +10,9 @@ body{margin:0;background:#f1f5f9;color:#0f172a;font-family:Arial;display:flex;mi
 .sidebar{background:#0f172a;color:white;width:220px;padding:20px;flex-shrink:0}
 .sidebar h2{color:#22c55e;margin:0 0 5px 0}
 .sidebar p{color:#94a3b8;font-size:13px;margin:0 0 25px 0}
-.menu{padding:12px;border-radius:8px;margin-bottom:8px;cursor:pointer}
+.menu{padding:12px;border-radius:8px;margin-bottom:8px}
 .menu.active{background:#1e293b;border-left:4px solid #22c55e}
-.main{flex:1;padding:20px}
+.main{flex:1;padding:20px;min-width:0}
 .top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
 .cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin:18px 0}
 .card{background:white;padding:16px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.06)}
@@ -28,10 +28,20 @@ td{padding:12px;border-bottom:1px solid #e2e8f0;font-size:14px}
 button{border:none;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:bold}
 .add{background:#22c55e;color:white}.minus{background:#fee2e2;color:#991b1b}
 .refresh{background:#2563eb;color:white;padding:11px 16px;border-radius:10px;width:100%;margin-top:12px}
-@media(max-width:700px){.sidebar{display:none}.cards{grid-template-columns:1fr 1fr}.main{padding:12px}}
+.mobile-top{display:none;background:#0f172a;color:white;padding:14px 16px;font-weight:bold;font-size:18px}
+.mobile-top span{color:#22c55e}
+/* HIDE SIDEBAR FOR PHONE */
+@media(max-width:800px){
+.sidebar{display:none !important}
+body{display:block}
+.cards{grid-template-columns:1fr 1fr}
+.main{padding:12px}
+.mobile-top{display:block}
+}
 </style>
 </head>
 <body>
+<div class="mobile-top">Stock<span>Pilot</span> - Steve Collection</div>
 <div class="sidebar">
 <h2>StockPilot</h2>
 <p>Steve Collection</p>
@@ -44,53 +54,4 @@ button{border:none;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight
 <div class="top"><div><h1 style="margin:0">Dashboard</h1><p style="color:#64748b;margin:5px 0">Live Stock - Steve Collection</p></div><div>🟢 Live</div></div>
 <div class="cards">
 <div class="card"><small>Total Products</small><h1 class="blue" id="total">0</h1></div>
-<div class="card"><small>Good Stock</small><h1 class="green" id="good">0</h1></div>
-<div class="card"><small>Need Reorder</small><h1 class="red" id="lowCount">0</h1></div>
-</div>
-<input id="search" placeholder="🔍 Search product..." oninput="render()">
-<table><thead><tr><th>Product</th><th>Qty</th><th>Status</th><th>Action</th></tr></thead><tbody id="list"><tr><td colspan="4">Loading from Sheets...</td></tr></tbody></table>
-<button class="refresh" onclick="loadData()">🔄 Refresh from Sheets</button>
-</div>
-<script>
-const SHEET_ID="1rp7qEaog9RU2D75VYiVlKRqjYX3y7417xBqm9RbLh6c";
-const SHEET_NAME="Inventory";
-const URL=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${SHEET_NAME}`;
-let stock=[];
-async function loadData(){
-document.getElementById("list").innerHTML="<tr><td colspan='4'>Loading from Sheets...</td></tr>";
-try{const res=await fetch(URL);const text=await res.text();stock=parseCSV(text);render();}
-catch(e){document.getElementById("list").innerHTML="<tr><td colspan='4'>Cannot load Sheet. Check Share = Anyone with link can view.</td></tr>";}
-}
-function parseCSV(text){
-const lines=text.split("\n").filter(l=>l.trim()!=="");
-const headers=lines[0].split(",").map(h=>h.replace(/"/g,"").trim().toLowerCase());
-const idxName=headers.findIndex(h=>h.includes("product"));
-const idxQty=headers.findIndex(h=>h.includes("quant"));
-const idxUnit=headers.findIndex(h=>h.includes("unit"));
-const idxLow=headers.findIndex(h=>h.includes("reorder")||h.includes("low")||h.includes("threshold")||h.includes("min"));
-return lines.slice(1).map(line=>{
-const cols=line.match(/(".*?"|[^",]+)(?=\s*,|\s*$)/g)||[];
-const c=cols.map(x=>x.replace(/^"|"$/g,"").trim());
-return{name:c[idxName]||"",qty:Number(c[idxQty])||0,unit:c[idxUnit]||"",min:Number(c[idxLow])||0};
-}).filter(i=>i.name);
-}
-function render(){
-const q=document.getElementById("search").value.toLowerCase();
-const filtered=stock.filter(i=>i.name.toLowerCase().includes(q));
-let low=stock.filter(i=>i.qty<=i.min).length;
-document.getElementById("total").innerText=stock.length;
-document.getElementById("good").innerText=stock.length-low;
-document.getElementById("lowCount").innerText=low;
-if(filtered.length===0){document.getElementById("list").innerHTML="<tr><td colspan='4'>No items found.</td></tr>";return;}
-let html="";
-filtered.forEach((item,i)=>{
-let isLow=item.qty<=item.min;
-html+=`<tr><td><b>${item.name}</b></td><td>${item.qty} ${item.unit}</td><td><span class="badge ${isLow?'low':'ok'}">${isLow?'REORDER':'OK'}</span></td><td><button class="minus" onclick="change(${i},-1)">-1</button> <button class="add" onclick="change(${i},1)">+1</button></td></tr>`;
-});
-document.getElementById("list").innerHTML=html;
-}
-function change(i,amt){stock[i].qty=Math.max(0,stock[i].qty+amt);render();}
-loadData();setInterval(loadData,30000);
-</script>
-</body>
-</html>
+<div class="card"><small>Good Stock</small><h1 class="green" id="good">0</h
