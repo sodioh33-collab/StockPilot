@@ -11,30 +11,62 @@ body{background:#0f172a;color:white;font-family:Arial;padding:20px}
 .green{color:#22c55e;font-weight:bold}
 button{background:#22c55e;color:white;border:none;padding:10px 15px;border-radius:8px;width:48%;margin-top:5px}
 button.remove{background:#ef4444}
+input{width:100%;padding:12px;border-radius:8px;border:none;margin-bottom:15px;font-size:16px;box-sizing:border-box}
+.refresh{background:#3b82f6;width:100%}
 </style>
 </head>
 <body>
 <h1>StockPilot AI</h1>
 <p>Steve Collection - Live Stock</p>
-<div id="list"></div>
+<input id="search" placeholder="Search product..." oninput="render()">
+<div id="list">Loading from Sheets...</div>
+<button class="refresh" onclick="loadData()">🔄 Refresh from Sheets</button>
 <script>
-let stock = [
-  {name:"Safety Gloves", qty:100, unit:"Pieces", min:20},
-  {name:"Rice", qty:50, unit:"Bags", min:20},
-  {name:"Oil", qty:30, unit:"Gallons", min:5},
-  {name:"Indomie", qty:40, unit:"Cartons", min:15},
-  {name:"Safety Helmet", qty:60, unit:"Pieces", min:10},
-];
+const SHEET_ID = "1rp7qEaog9RU2D75VYiVlKRqjYX3y7417xBqm9RbLh6c";
+const SHEET_NAME = "Inventory";
+const URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${SHEET_NAME}`;
+
+let stock = [];
+
+async function loadData(){
+  document.getElementById("list").innerHTML = "Loading from Sheets...";
+  try{
+    const res = await fetch(URL);
+    const text = await res.text();
+    stock = parseCSV(text);
+    render();
+  }catch(e){
+    document.getElementById("list").innerHTML = "Cannot load Sheet. Check Share = Anyone with link can view.";
+  }
+}
+
+function parseCSV(text){
+  const lines = text.split("\n").filter(l=>l.trim()!=="");
+  const headers = lines[0].split(",").map(h=>h.replace(/"/g,"").trim().toLowerCase());
+  const idxName = headers.findIndex(h=>h.includes("product"));
+  const idxQty = headers.findIndex(h=>h.includes("quant"));
+  const idxUnit = headers.findIndex(h=>h.includes("unit"));
+  const idxLow = headers.findIndex(h=>h.includes("reorder")||h.includes("low")||h.includes("threshold")||h.includes("min"));
+  return lines.slice(1).map(line=>{
+    const cols = line.match(/(".*?"|[^",]+)(?=\s*,|\s*$)/g) || [];
+    const c = cols.map(x=>x.replace(/^"|"$/g,"").trim());
+    return { name: c[idxName]||"", qty: Number(c[idxQty])||0, unit: c[idxUnit]||"", min: Number(c[idxLow])||0 };
+  }).filter(i=>i.name);
+}
+
 function render(){
+  const q = document.getElementById("search").value.toLowerCase();
+  const filtered = stock.filter(i=>i.name.toLowerCase().includes(q));
+  if(filtered.length===0){ document.getElementById("list").innerHTML = "No items found."; return; }
   let html = "";
-  stock.forEach((item, i) => {
+  filtered.forEach((item, i) => {
     let low = item.qty <= item.min;
     html += `<div class="card"><b>${item.name}</b> - <span class="${low ? 'red' : 'green'}">${low ? 'REORDER' : 'OK'}</span><br><h2>${item.qty} ${item.unit}</h2><small>Reorder at: ${item.min} ${item.unit}</small><br><button class="remove" onclick="change(${i},-1)">Remove -1</button> <button onclick="change(${i},1)">Add +1</button></div>`;
   });
   document.getElementById("list").innerHTML = html;
 }
 function change(i, amt){ stock[i].qty = Math.max(0, stock[i].qty + amt); render(); }
-render();
+loadData();
 </script>
 </body>
 </html>
