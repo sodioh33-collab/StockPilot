@@ -67,6 +67,7 @@ function render(){
 }
 function change(i, amt){ stock[i].qty = Math.max(0, stock[i].qty + amt); render(); }
 loadData();
+setInterval(loadData, 30000);
 </script>
 </body>
 </html>
