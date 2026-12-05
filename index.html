@@ -57,7 +57,7 @@ button{border:none;padding:9px 11px;border-radius:8px;cursor:pointer;font-weight
 <p id="msg" style="text-align:center;color:#64748b"></p>
 </div>
 <script>
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzdq41ONewaadbTeESCJ0HNRzxRJq-jIsyeht2vv5SBPuqPRv0IeCwutHEKZGxtxteE3A/exec";
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzdNMtAv56hHiQ7w-QnKUGAM0sgVbHV_zMuMUKo9cEIJAJeip7wFUGYbZgmzZ8qMRI/exec";
 const SHEET_ID = "1sBp0r5coex4JrL4dqfdrXZvKCgKyOdo-GEH2-ftX3hs";
 let items = JSON.parse(localStorage.getItem("stockpilot_items") || "[]");
 function showForm(){ document.getElementById("addForm").style.display="block"; }
@@ -75,6 +75,19 @@ function render(){
   document.getElementById("totalItems").innerText = items.length;
   document.getElementById("lowItems").innerText = low;
   document.getElementById("totalQty").innerText = totalQty;
+}
+async function loadFromSheet(){
+  try{
+    document.getElementById("msg").innerText = "Loading from Sheet...";
+    let r = await fetch(SCRIPT_URL);
+    let data = await r.json();
+    if(data && data.length>0){
+      items = data;
+      localStorage.setItem("stockpilot_items", JSON.stringify(items));
+      render();
+    }
+    document.getElementById("msg").innerText = "Connected to Sheet ✅";
+  }catch(e){ document.getElementById("msg").innerText = "Showing saved items (offline)"; }
 }
 async function addItem(){
   let name = document.getElementById("itemName").value.trim();
@@ -102,6 +115,7 @@ async function changeQty(idx, d){
   }catch(e){}
 }
 render();
+loadFromSheet();
 </script>
 </body>
 </html>
