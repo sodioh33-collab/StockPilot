@@ -31,12 +31,77 @@ td{padding:15px;border-bottom:1px solid #e2e8f0;font-size:17px}
 button{border:none;padding:11px 15px;border-radius:9px;cursor:pointer;font-weight:bold;font-size:16px}
 .add{background:#22c55e;color:white}.minus{background:#fee2e2;color:#991b1b}
 .refresh{background:#2563eb;color:white;padding:16px;border-radius:12px;width:100%;margin-top:14px;font-size:18px}
-.menu2{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin-top:14px}
-.menu2 div{background:white;padding:13px 5px;border-radius:10px;text-align:center;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,0.06)}
-.menu2 div.active{background:#0f172a;color:white}
-.topbtn{background:#334155;color:white;padding:10px 14px;border-radius:10px;font-size:15px}
-.adminBox{background:white;padding:16px;border-radius:12px;margin-bottom:12px}
-.clientRow{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #e2e8f0}
-.del{background:#fee2e2;color:#991b1b}
 </style>
 </head>
+<body>
+<div class="header"><div><b>StockPilot <span>AI</span></b><small>Inventory Dashboard</small></div><div class="live">● LIVE</div></div>
+<div class="main">
+<div class="title"><h1>Inventory</h1><p>Manage your stock</p></div>
+<div class="cards">
+<div class="card"><small>Total Items</small><h1 id="totalItems">0</h1></div>
+<div class="card"><small>Low Stock</small><h1 class="red" id="lowItems">0</h1></div>
+<div class="card"><small>Total Qty</small><h1 class="blue" id="totalQty">0</h1></div>
+</div>
+<button class="addbtn" onclick="showForm()">+ Add New Item</button>
+<div class="form" id="addForm">
+<h3>Add Item</h3>
+<input id="itemName" placeholder="Item name e.g. Spaghetti">
+<input id="itemQty" type="number" placeholder="Quantity">
+<input id="itemUnit" placeholder="Unit e.g. pcs / bags">
+<input id="itemMin" type="number" placeholder="Min stock e.g. 5">
+<button class="save" onclick="addItem()">Save to Sheet</button>
+<button class="cancel" onclick="hideForm()">Cancel</button>
+</div>
+<div class="wrap"><table><thead><tr><th>Item</th><th>Qty</th><th>Status</th><th>Action</th></tr></thead><tbody id="tbody"></tbody></table></div>
+<button class="refresh" onclick="location.reload()">Refresh</button>
+<p id="msg" style="text-align:center;color:#64748b"></p>
+</div>
+<script>
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzdq41ONewaadbTeESCJ0HNRzxRJq-jIsyeht2vv5SBPuqPRv0IeCwutHEKZGxtxteE3A/exec";
+const SHEET_ID = "1rp7qEaog9RU2D75VYiVlKRqjYX3y7417xBqm9RbLh6c";
+let items = JSON.parse(localStorage.getItem("stockpilot_items") || "[]");
+function showForm(){ document.getElementById("addForm").style.display="block"; }
+function hideForm(){ document.getElementById("addForm").style.display="none"; }
+function render(){
+  let tbody = document.getElementById("tbody");
+  tbody.innerHTML = "";
+  let low = 0, totalQty = 0;
+  items.forEach((it, idx) => {
+    totalQty += Number(it.qty);
+    let isLow = Number(it.qty) <= Number(it.min);
+    if(isLow) low++;
+    tbody.innerHTML += `<tr><td><b>${it.name}</b><br><small>${it.unit||""}</small></td><td>${it.qty}</td><td><span class="badge ${isLow?"low":"ok"}">${isLow?"LOW":"OK"}</span></td><td><button class="add" onclick="changeQty(${idx},1)">+</button> <button class="minus" onclick="changeQty(${idx},-1)">-</button></td></tr>`;
+  });
+  document.getElementById("totalItems").innerText = items.length;
+  document.getElementById("lowItems").innerText = low;
+  document.getElementById("totalQty").innerText = totalQty;
+}
+async function addItem(){
+  let name = document.getElementById("itemName").value.trim();
+  let qty = document.getElementById("itemQty").value;
+  let unit = document.getElementById("itemUnit").value.trim();
+  let min = document.getElementById("itemMin").value || 5;
+  if(!name || !qty){ alert("Put name and qty"); return; }
+  document.getElementById("msg").innerText = "Saving to Sheet...";
+  items.push({name, qty, unit, min});
+  localStorage.setItem("stockpilot_items", JSON.stringify(items));
+  render(); hideForm();
+  try{
+    await fetch(SCRIPT_URL, {method:"POST", mode:"no-cors", headers:{"Content-Type":"application/json"}, body: JSON.stringify({sheetId:SHEET_ID, action:"add", name:name, qty:qty, unit:unit, min:min})});
+    document.getElementById("msg").innerText = "Saved! Check your Sheet.";
+  }catch(e){ document.getElementById("msg").innerText = "Saved locally, but Sheet failed."; }
+  document.getElementById("itemName").value=""; document.getElementById("itemQty").value="";
+}
+async function changeQty(idx, d){
+  items[idx].qty = Number(items[idx].qty) + d;
+  if(items[idx].qty < 0) items[idx].qty = 0;
+  localStorage.setItem("stockpilot_items", JSON.stringify(items));
+  render();
+  try{
+    await fetch(SCRIPT_URL, {method:"POST", mode:"no-cors", headers:{"Content-Type":"application/json"}, body: JSON.stringify({sheetId:SHEET_ID, action:"update", name:items[idx].name, qty:items[idx].qty})});
+  }catch(e){}
+}
+render();
+</script>
+</body>
+</html>
