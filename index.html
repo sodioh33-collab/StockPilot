@@ -42,8 +42,6 @@ button{border:none;padding:11px 15px;border-radius:9px;cursor:pointer;font-weigh
 </head>
 <body>
 <div class="header"><div><b>Stock<span>Pilot</span></b><small id="shopName">StockPilot AI</small></div><div><button class="topbtn" onclick="logout()">Logout</button> <span class="live">🟢 Live</span></div></div>
-
-<!-- LOGIN -->
 <div class="main" id="loginPage">
 <div class="title"><h1>Welcome to StockPilot</h1><p>Enter your Shop Code and Password to see your stock</p></div>
 <div class="adminBox">
@@ -58,8 +56,6 @@ button{border:none;padding:11px 15px;border-radius:9px;cursor:pointer;font-weigh
 <button class="addbtn" style="background:#0f172a" onclick="adminLogin()">Admin Login</button>
 </div>
 </div>
-
-<!-- ADMIN PAGE -->
 <div class="main" id="adminPage" style="display:none">
 <div class="title"><h1>Admin - Add Clients</h1><p>Only you fit see this page. Add new client here.</p></div>
 <div class="adminBox">
@@ -78,8 +74,6 @@ button{border:none;padding:11px 15px;border-radius:9px;cursor:pointer;font-weigh
 </div>
 <button class="addbtn" style="background:#0f172a" onclick="showLogin()">Back to Login</button>
 </div>
-
-<!-- DASHBOARD -->
 <div class="main" id="dashPage" style="display:none">
 <div class="title"><h1>Dashboard</h1><p id="dashSub">Live Stock</p></div>
 <div class="cards">
@@ -102,22 +96,20 @@ button{border:none;padding:11px 15px;border-radius:9px;cursor:pointer;font-weigh
 <button class="refresh" onclick="loadData()">🔄 Refresh from Sheets</button>
 <div class="menu2"><div class="active">📊 Dashboard</div><div>📦 Inventory</div><div>⚠️ Low Stock</div><div>⚙️ Settings</div></div>
 </div>
-
 <script>
 const ADMIN_PASS="VICTory123@#$";
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyrFj8E50pTCOYKbALsRh5ybiY1m2AGPoHZesVhFjl_tiOdEUQH1WeM0VEEn8ZHbXao5g/exec";
 let clients = JSON.parse(localStorage.getItem("sp_clients")||"null");
 if(!clients){
   clients=[{name:"Steve Collection",code:"STEVE123",pass:"VICTory123@#$",sheet:"1rp7qEaog9RU2D75VYiVlKRqjYX3y7417xBqm9RbLh6c",phone:""}];
   localStorage.setItem("sp_clients",JSON.stringify(clients));
 } else {
-  // Fix old Steve Collection if e no get password yet
   let s = clients.find(c=>c.code==="STEVE123");
   if(s && !s.pass){ s.pass="VICTory123@#$"; localStorage.setItem("sp_clients",JSON.stringify(clients)); }
 }
 let currentClient=null;
 let stock=[];
 const SHEET_NAME="Inventory";
-
 function saveClients(){localStorage.setItem("sp_clients",JSON.stringify(clients));}
 function showLogin(){document.getElementById("loginPage").style.display="block";document.getElementById("adminPage").style.display="none";document.getElementById("dashPage").style.display="none";}
 function logout(){currentClient=null;showLogin();}
@@ -201,7 +193,10 @@ html+=`<tr><td><b>${item.name}</b></td><td>${item.qty} ${item.unit}</td><td><spa
 });
 document.getElementById("list").innerHTML=html;
 }
-function change(i,amt){stock[i].qty=Math.max(0,stock[i].qty+amt);render();}
+function change(i,amt){
+stock[i].qty=Math.max(0,stock[i].qty+amt);render();
+fetch(SCRIPT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'update',sheetId:currentClient.sheet,name:stock[i].name,qty:stock[i].qty})});
+}
 function showForm(){document.getElementById("form").style.display="block";}
 function hideForm(){document.getElementById("form").style.display="none";}
 function addProduct(){
@@ -213,7 +208,8 @@ if(!n){alert("Put product name first");return;}
 stock.push({name:n,qty:q,unit:u,min:m});
 document.getElementById("newName").value="";document.getElementById("newQty").value="";document.getElementById("newUnit").value="";document.getElementById("newMin").value="";
 hideForm();render();
-alert(n+" don add! Make sure you add am for Google Sheet too, so e no disappear when you press Refresh.");
+fetch(SCRIPT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'add',sheetId:currentClient.sheet,name:n,qty:q,unit:u,min:m})});
+alert(n+" don add and don go Sheets ✅");
 }
 </script>
 </body>
