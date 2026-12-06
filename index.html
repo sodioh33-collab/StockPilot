@@ -3,49 +3,93 @@
 <html>
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>StockPilot</title>
+<title>StockPilot - TEST</title>
 <style>
-body{font-family:Arial;padding:15px;background:#f6f6f6}
-h1{color:#0f7a4a}
-.card{background:#fff;padding:12px;margin:10px 0;border-radius:10px;box-shadow:0 1px 4px #ccc}
-.low{color:red;font-weight:bold}.ok{color:green;font-weight:bold}
-button{background:#0f7a4a;color:#fff;border:0;padding:10px 15px;border-radius:8px}
-input{padding:10px;width:90%;margin:10px 0;border-radius:8px;border:1px solid #ccc}
+*{box-sizing:border-box} body{font-family:Arial;margin:0;background:#eef2f7}
+.top{background:#0f2a4a;color:#fff;padding:15px}
+.top b{font-size:22px} .wrap{padding:15px}
+.loginBox{background:#fff;max-width:400px;margin:30px auto;padding:25px;border-radius:15px;text-align:center}
+input{width:100%;padding:12px;border-radius:10px;border:1px solid #ccc;margin:8px 0}
+button{background:#0f2a4a;color:#fff;border:0;padding:12px;border-radius:10px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:#fff;padding:15px;border-radius:12px}
+table{width:100%;background:#fff;border-radius:12px;border-collapse:collapse}
+th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;border-bottom:1px solid #eee}
+.badge{padding:4px 8px;border-radius:20px;font-size:12px;font-weight:bold}
+.low{background:#fde2e2;color:#c0392b} .ok{background:#d5f5e3;color:#1e8449}
+.err{color:red}
 </style>
 </head>
 <body>
-<h1>📦 StockPilot</h1>
-<p>Your Inventory Sheet</p>
-<input id="search" placeholder="Search Peak Milk, Milo..." oninput="filter()">
-<button onclick="load()">🔄 Refresh Stock</button>
-<div id="list">Loading...</div>
+<div id="loginPage">
+<div class="top"><b>📦 StockPilot TEST</b><br><small>SPIMS • Multi-Shop</small></div>
+<div class="wrap"><div class="loginBox">
+<h2>Login to Your Shop</h2>
+<input id="shop" placeholder="Shop ID - e.g STEVE123">
+<input id="pass" type="password" placeholder="Password">
+<p id="err" class="err"></p>
+<button onclick="doLogin()" style="width:100%">Login →</button>
+<p style="font-size:12px;color:#777">TEST ONLY - Admin: STEVE123</p>
+</div></div>
+</div>
+
+<div id="dashPage" style="display:none">
+<div class="top"><div><b>📦 StockPilot</b><br><small id="shopLabel"></small></div><button onclick="logout()" style="background:#ffcc00;color:#000;padding:8px 12px">Logout</button></div>
+<div class="wrap">
+<div id="adminBox" style="display:none;background:#fff;padding:15px;border-radius:12px;margin-bottom:15px"><b>👑 Admin - All Shops</b><p id="shopList"></p></div>
+<div class="cards">
+<div class="card"><small>Total Products</small><h2 id="tItems">-</h2></div>
+<div class="card"><small>Total Quantity</small><h2 id="tQty">-</h2></div>
+<div class="card"><small>Need Reorder</small><h2 id="tLow">-</h2></div>
+<div class="card"><small>Items OK</small><h2 id="tOk">-</h2></div>
+</div>
+<input id="search" placeholder="🔍 Search..." oninput="filter()">
+<button onclick="load()">🔄 Refresh</button>
+<p id="status"></p>
+<table><thead><tr><th>Shop</th><th>Product</th><th>Qty / Unit</th><th>Reorder At</th><th>Status</th></tr></thead><tbody id="list"></tbody></table>
+</div>
+</div>
+
 <script>
+// ===== TEST PASSWORDS - INSIDE CODE FOR TEST ONLY =====
+const SHOPS=[
+  {id:"STEVE123", name:"Stevecollection", pass:"VICTory123@#$", status:"Active", isAdmin:true},
+  {id:"TEST001", name:"Test Shop", pass:"Test123", status:"Active", isAdmin:false},
+  {id:"MUSA001", name:"Musa Store", pass:"Musa123", status:"Active", isAdmin:false},
+];
+// ===== END TEST =====
+
 const SHEET_ID="1rp7qEaog9RU2D75VYiVlKRqjYX3y7417xBqm9RbLh6c";
-const URL=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=Inventory`;
-let allRows=[];
+const INV_URL=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=Inventory`;
+let all=[], currentShop=null;
+
+function parseCSV(t){ let rows=[],row=[],cur='',inQ=false; for(let i=0;i<t.length;i++){let c=t[i]; if(c=='"'){if(inQ&&t[i+1]=='"'){cur+='"';i++;}else inQ=!inQ;} else if(c==','&&!inQ){row.push(cur);cur='';} else if((c=='\n'||c=='\r')&&!inQ){if(c=='\r'&&t[i+1]=='\n')i++; row.push(cur);cur='';rows.push(row);row=[];} else cur+=c;} if(cur!==''||row.length){row.push(cur);rows.push(row);} return rows; }
+
+function doLogin(){
+  let s=document.getElementById('shop').value.trim();
+  let p=document.getElementById('pass').value;
+  let found=SHOPS.find(x=>x.id===s && x.pass===p);
+  if(!found){ document.getElementById('err').innerText="❌ Wrong Shop ID or Password"; return; }
+  if(found.status!=="Active"){ document.getElementById('err').innerText="⛔ This shop is BLOCKED"; return; }
+  currentShop=found;
+  sessionStorage.setItem('sp_shop',JSON.stringify(currentShop));
+  showDash();
+}
+function showDash(){
+  document.getElementById('loginPage').style.display='none';
+  document.getElementById('dashPage').style.display='block';
+  document.getElementById('shopLabel').innerText = currentShop.isAdmin ? `Admin • STEVE123 - Viewing ALL Shops` : `${currentShop.name} • ${currentShop.id}`;
+  document.getElementById('adminBox').style.display = currentShop.isAdmin ? 'block':'none';
+  if(currentShop.isAdmin) document.getElementById('shopList').innerHTML = SHOPS.map(r=>`• <b>${r.id}</b> - ${r.name} - ${r.status}`).join('<br>');
+  load();
+}
+function logout(){ sessionStorage.removeItem('sp_shop'); location.reload(); }
+let saved=sessionStorage.getItem('sp_shop');
+if(saved){ currentShop=JSON.parse(saved); showDash(); }
+
 async function load(){
-  document.getElementById('list').innerHTML="Loading...";
+  document.getElementById('status').innerText="Loading...";
   try{
-    let r=await fetch(URL); let t=await r.text();
-    let rows=t.split("\n").map(x=>x.split(",").map(c=>c.replace(/"/g,'')));
-    allRows=rows.slice(1).filter(r=>r[0]);
-    show(allRows);
-  }catch(e){ document.getElementById('list').innerHTML="Cannot load sheet. Check sharing is 'Anyone with link can view'"; }
-}
-function show(rows){
-  let html="";
-  rows.forEach(row=>{
-    let name=row[0]||"Item"; let qty=row[1]||"0"; let price=row[2]||"";
-    let status=parseInt(qty)<=5 ? '<span class="low">⚠️ LOW STOCK</span>' : '<span class="ok">✅ In Stock</span>';
-    html+=`<div class="card"><b>${name}</b><br>Qty: ${qty} | Price: ${price}<br>${status}</div>`;
-  });
-  document.getElementById('list').innerHTML=html||"No items";
-}
-function filter(){
-  let q=document.getElementById('search').value.toLowerCase();
-  show(allRows.filter(r=>r[0].toLowerCase().includes(q)));
-}
-load();
-</script>
-</body>
-</html>
+    let r=await fetch(INV_URL); let rows=parseCSV(await r.text());
+    all=rows.slice(1).map(r=>({shop:(r[0]||'').trim(), name:(r[1]||'').trim(), qty:parseFloat((r[2]||'0').replace(/[^0-9.-]/g,''))||0, unit:(r[3]||'').trim(), reorder:parseFloat((r[4]||'0').replace(/[^0-9.-]/g,''))||0})).filter(x=>x.name && x.name.toLowerCase()!=='product_name');
+    if(!currentShop.isAdmin) all=all.filter(x=>x.shop===currentShop.name);
