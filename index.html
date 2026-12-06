@@ -69,6 +69,8 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <p id="addMsg" class="okmsg"></p>
 </div>
 <div class="cards">
+<div class="card" style="background:#0f2a4a;color:#fff"><small>Total Sales</small><h2 id="totalMoney">₦0</h2></div>
+<div class="card" style="background:#1e8449;color:#fff"><small>Today Sales</small><h2 id="todayMoney">₦0</h2></div>
 <div class="card"><small>Total Products</small><h2 id="tItems">-</h2></div>
 <div class="card"><small>Total Quantity</small><h2 id="tQty">-</h2></div>
 <div class="card"><small>Need Reorder</small><h2 id="tLow">-</h2></div>
@@ -86,7 +88,7 @@ const SHOPS=[
   {id:"TEST001", name:"Test Shop", pass:"Test123", status:"Active", isAdmin:false},
   {id:"MUSA001", name:"Musa Store", pass:"Musa123", status:"Active", isAdmin:false},
 ];
-const API="https://script.google.com/macros/s/AKfycbztuJ-1_jZ2wck04sa6YRAKxlqK4oawUvJn8MQf8qADoeGohI0B9iOeA5eSjt9-2Ok3rQ/exec";
+const API="https://script.google.com/macros/s/AKfycbyXe6FhRdWMTxDymVCgjj15ybbzN5EGZjpMlEm6dT_tHc8OepamNc5i_fe542i2LgUvsQ/exec";
 let all=[], currentShop=null;
 function getAllShops(){ let saved=JSON.parse(localStorage.getItem('sp_new_shops')||'[]'); return [...SHOPS,...saved]; }
 function togglePass(){ let p=document.getElementById('pass'); p.type=p.type==='password'?'text':'password'; }
@@ -166,33 +168,4 @@ function editQty(shop,name){
   let item=all.find(x=>x.shop===shop && x.name===name);
   let val=prompt("New quantity for "+name, item.qty);
   if(val===null) return;
-  let n=parseFloat(val); if(isNaN(n)){ alert("Type number"); return; }
-  sendToSheet({action:'updateQty',shop:shop,name:name,qty:n});
-}
-function deleteProduct(shop,name){
-  if(!confirm("Delete "+name+"?")) return;
-  sendToSheet({action:'delete',shop:shop,name:name});
-}
-async function load(){
-  document.getElementById('status').innerText="Loading...";
-  try{
-    let r=await fetch(API); all=await r.json();
-    all=all.map(x=>({shop:x.shop,name:x.name,qty:Number(x.qty)||0,unit:x.unit||'',reorder:Number(x.reorder)||0}));
-    if(!currentShop.isAdmin) all=all.filter(x=>x.shop===currentShop.name);
-    render();
-    document.getElementById('status').innerText="Loaded: "+all.length+" items from Sheet";
-  }catch(e){ document.getElementById('status').innerText="Error loading sheet: "+e.message; }
-}
-function render(){
-  let q=(document.getElementById('search').value||'').toLowerCase();
-  let list=all.filter(x=>x.name.toLowerCase().includes(q)||x.shop.toLowerCase().includes(q));
-  document.getElementById('tItems').innerText=list.length;
-  document.getElementById('tQty').innerText=list.reduce((a,b)=>a+b.qty,0);
-  document.getElementById('tLow').innerText=list.filter(x=>x.qty<=x.reorder).length;
-  document.getElementById('tOk').innerText=list.filter(x=>x.qty>x.reorder).length;
-  document.getElementById('list').innerHTML=list.map((x,i)=>`<tr><td>${x.shop}</td><td>${x.name}</td><td>${x.qty} ${x.unit}</td><td>${x.reorder}</td><td><span class="badge ${x.qty<=x.reorder?'low':'ok'}">${x.qty<=x.reorder?'LOW - REORDER':'OK'}</span></td><td><button class="smallBtn" onclick="changeQty('${x.shop}','${x.name.replace(/'/g,"\\'")}',-1)">-</button><button class="smallBtn" onclick="changeQty('${x.shop}','${x.name.replace(/'/g,"\\'")}',1)">+</button><button class="smallBtn" style="background:#1e8449" onclick="sellProduct('${x.shop}','${x.name.replace(/'/g,"\\'")}')">Sell</button><button class="smallBtn" onclick="editQty('${x.shop}','${x.name.replace(/'/g,"\\'")}')">Edit</button><button class="smallBtn" style="background:#c0392b" onclick="deleteProduct('${x.shop}','${x.name.replace(/'/g,"\\'")}')">Delete</button></td></tr>`).join('')||'<tr><td colspan="6">No items</td></tr>';
-}
-function filter(){ render(); }
-</script>
-</body>
-</html>
+  let n=parseFloat(val); if(isNaN(n)){ alert("Type
