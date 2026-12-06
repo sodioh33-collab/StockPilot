@@ -86,7 +86,7 @@ const SHOPS=[
   {id:"TEST001", name:"Test Shop", pass:"Test123", status:"Active", isAdmin:false},
   {id:"MUSA001", name:"Musa Store", pass:"Musa123", status:"Active", isAdmin:false},
 ];
-const API="https://script.google.com/macros/s/AKfycbxor_ibAxrm2DVFhSzD8lM7COT7ruEDrHn-E9gF2GWG-bpDqmwoSgBKZUeuOcxq4A8SXw/exec";
+const API="https://script.google.com/macros/s/AKfycbwKe0aAlKvmuiELTgCQPI3z6ZcvBgEYj41w8W7S7Xj5DTg3Lf0S-9o71NdJtbUlsVWFyA/exec";
 let all=[], currentShop=null;
 function getAllShops(){ let saved=JSON.parse(localStorage.getItem('sp_new_shops')||'[]'); return [...SHOPS,...saved]; }
 function togglePass(){ let p=document.getElementById('pass'); p.type=p.type==='password'?'text':'password'; }
@@ -149,6 +149,19 @@ function changeQty(shop,name,delta){
   if(!item) return;
   sendToSheet({action:'updateQty',shop:shop,name:name,qty:Math.max(0, item.qty+delta)});
 }
+function sellProduct(shop,name){
+  let item=all.find(x=>x.shop===shop && x.name===name);
+  if(!item) return;
+  let q=prompt("How many "+name+" you sell?", "1");
+  if(q===null) return;
+  let sellQty=parseFloat(q); if(isNaN(sellQty)||sellQty<=0){ alert("Type correct quantity"); return; }
+  if(sellQty>item.qty){ alert("No enough stock! You get only "+item.qty); return; }
+  let p=prompt("Price for 1 "+name+"? (Total go be "+(sellQty)+" x price)", "");
+  if(p===null) return;
+  let price=parseFloat(p); if(isNaN(price)||price<0){ alert("Type correct price"); return; }
+  sendToSheet({action:'sell',shop:shop,name:name,sellQty:sellQty,price:price});
+  alert("Sold! Stock don reduce, Sales don write.");
+}
 function editQty(shop,name){
   let item=all.find(x=>x.shop===shop && x.name===name);
   let val=prompt("New quantity for "+name, item.qty);
@@ -177,7 +190,7 @@ function render(){
   document.getElementById('tQty').innerText=list.reduce((a,b)=>a+b.qty,0);
   document.getElementById('tLow').innerText=list.filter(x=>x.qty<=x.reorder).length;
   document.getElementById('tOk').innerText=list.filter(x=>x.qty>x.reorder).length;
-  document.getElementById('list').innerHTML=list.map((x,i)=>`<tr><td>${x.shop}</td><td>${x.name}</td><td>${x.qty} ${x.unit}</td><td>${x.reorder}</td><td><span class="badge ${x.qty<=x.reorder?'low':'ok'}">${x.qty<=x.reorder?'LOW - REORDER':'OK'}</span></td><td><button class="smallBtn" onclick="changeQty('${x.shop}','${x.name.replace(/'/g,"\\'")}',-1)">-</button><button class="smallBtn" onclick="changeQty('${x.shop}','${x.name.replace(/'/g,"\\'")}',1)">+</button><button class="smallBtn" onclick="editQty('${x.shop}','${x.name.replace(/'/g,"\\'")}')">Edit</button><button class="smallBtn" style="background:#c0392b" onclick="deleteProduct('${x.shop}','${x.name.replace(/'/g,"\\'")}')">Delete</button></td></tr>`).join('')||'<tr><td colspan="6">No items</td></tr>';
+  document.getElementById('list').innerHTML=list.map((x,i)=>`<tr><td>${x.shop}</td><td>${x.name}</td><td>${x.qty} ${x.unit}</td><td>${x.reorder}</td><td><span class="badge ${x.qty<=x.reorder?'low':'ok'}">${x.qty<=x.reorder?'LOW - REORDER':'OK'}</span></td><td><button class="smallBtn" onclick="changeQty('${x.shop}','${x.name.replace(/'/g,"\\'")}',-1)">-</button><button class="smallBtn" onclick="changeQty('${x.shop}','${x.name.replace(/'/g,"\\'")}',1)">+</button><button class="smallBtn" style="background:#1e8449" onclick="sellProduct('${x.shop}','${x.name.replace(/'/g,"\\'")}')">Sell</button><button class="smallBtn" onclick="editQty('${x.shop}','${x.name.replace(/'/g,"\\'")}')">Edit</button><button class="smallBtn" style="background:#c0392b" onclick="deleteProduct('${x.shop}','${x.name.replace(/'/g,"\\'")}')">Delete</button></td></tr>`).join('')||'<tr><td colspan="6">No items</td></tr>';
 }
 function filter(){ render(); }
 </script>
