@@ -39,7 +39,6 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <p style="font-size:12px;color:#777">TEST: STEVE123 / VICTory123@#$<br>TEST001 / Test123</p>
 </div></div>
 </div>
-
 <div id="signupPage" style="display:none">
 <div class="top"><b>📦 StockPilot - Create Account</b></div>
 <div class="wrap"><div class="loginBox">
@@ -54,12 +53,10 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <p style="font-size:13px"><span class="link" onclick="showLogin()">Back to Login</span></p>
 </div></div>
 </div>
-
 <div id="dashPage" style="display:none">
 <div class="top"><div><b>📦 StockPilot</b><br><small id="shopLabel"></small></div><button onclick="logout()" style="background:#ffcc00;color:#000;padding:8px 12px">Logout</button></div>
 <div class="wrap">
 <div id="adminBox" style="display:none;background:#fff;padding:15px;border-radius:12px;margin-bottom:15px"><b>👑 Admin - All Shops</b><p id="shopList"></p><div id="pendingBox"></div></div>
-
 <div class="addBox">
 <b>➕ Add New Product</b>
 <input id="newName" placeholder="Product Name - e.g Milk">
@@ -71,7 +68,6 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <button onclick="addProduct()" style="width:100%">Add Product</button>
 <p id="addMsg" class="okmsg"></p>
 </div>
-
 <div class="cards">
 <div class="card"><small>Total Products</small><h2 id="tItems">-</h2></div>
 <div class="card"><small>Total Quantity</small><h2 id="tQty">-</h2></div>
@@ -84,16 +80,14 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <table><thead><tr><th>Shop</th><th>Product</th><th>Qty / Unit</th><th>Reorder At</th><th>Status</th><th>Action</th></tr></thead><tbody id="list"></tbody></table>
 </div>
 </div>
-
 <script>
 const SHOPS=[
   {id:"STEVE123", name:"Stevecollection", pass:"VICTory123@#$", status:"Active", isAdmin:true},
   {id:"TEST001", name:"Test Shop", pass:"Test123", status:"Active", isAdmin:false},
   {id:"MUSA001", name:"Musa Store", pass:"Musa123", status:"Active", isAdmin:false},
 ];
-const API="https://script.google.com/macros/s/AKfycbx2uEcyeJ-Yom48pWcvOT2FjedY51pPQejSqc9gUcWdhUqplI8pVHXI36h08dLqMzx9ag/exec";
+const API="https://script.google.com/macros/s/AKfycbxor_ibAxrm2DVFhSzD8lM7COT7ruEDrHn-E9gF2GWG-bpDqmwoSgBKZUeuOcxq4A8SXw/exec";
 let all=[], currentShop=null;
-
 function getAllShops(){ let saved=JSON.parse(localStorage.getItem('sp_new_shops')||'[]'); return [...SHOPS,...saved]; }
 function togglePass(){ let p=document.getElementById('pass'); p.type=p.type==='password'?'text':'password'; }
 function showSignup(){ document.getElementById('loginPage').style.display='none'; document.getElementById('signupPage').style.display='block'; }
@@ -136,8 +130,6 @@ function showDash(){
 function approveShop(id){ let saved=JSON.parse(localStorage.getItem('sp_new_shops')||'[]'); let f=saved.find(x=>x.id===id); if(f){ f.status="Active"; localStorage.setItem('sp_new_shops',JSON.stringify(saved)); alert(id+" Approved!"); showDash(); } }
 function logout(){ sessionStorage.removeItem('sp_shop'); location.reload(); }
 let saved=sessionStorage.getItem('sp_shop'); if(saved){ currentShop=JSON.parse(saved); showDash(); }
-
-// ===== NOW USES APPS SCRIPT - REAL SHEET =====
 async function sendToSheet(obj){
   await fetch(API,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(obj)});
   setTimeout(load,900);
