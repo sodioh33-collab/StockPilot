@@ -35,9 +35,7 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <label style="font-size:13px"><input id="showChk" type="checkbox" onclick="togglePass()" style="width:auto"> Show password</label>
 <p id="err" class="err"></p>
 <button onclick="doLogin()" style="width:100%">Login →</button>
-<button onclick="quickLogin()" style="width:100%;background:#1e8449;margin-top:8px">Quick Login as STEVE123 (Test)</button>
 <p style="font-size:13px">New shop? <span class="link" onclick="showSignup()">Create Account</span></p>
-<p style="font-size:12px;color:#777">TEST: STEVE123 / VICTory123@#$<br>TEST001 / Test123</p>
 </div></div>
 </div>
 <div id="signupPage" style="display:none">
@@ -95,7 +93,6 @@ function getAllShops(){ var s=JSON.parse(localStorage.getItem('sp_new_shops')||'
 function togglePass(){ var p=document.getElementById('pass'); var c=document.getElementById('showChk'); p.type = c.checked ? 'text' : 'password'; }
 function showSignup(){ document.getElementById('loginPage').style.display='none'; document.getElementById('signupPage').style.display='block'; }
 function showLogin(){ document.getElementById('signupPage').style.display='none'; document.getElementById('loginPage').style.display='block'; }
-function quickLogin(){ document.getElementById('shop').value="STEVE123"; document.getElementById('pass').value="VICTory123@#$"; doLogin(); }
 function doSignup(){
   var name=document.getElementById('suName').value.trim();
   var id=document.getElementById('suId').value.trim().toUpperCase();
@@ -110,104 +107,6 @@ function doSignup(){
   document.getElementById('suOk').innerText="✅ Account created! Wait for Admin to approve, then login with "+id;
 }
 function doLogin(){
-  alert("Login button work!");
   var s=document.getElementById('shop').value.trim().toUpperCase();
   var p=document.getElementById('pass').value;
-  if(!s||!p){ document.getElementById('err').innerText="❌ Fill Shop ID and Password"; return; }
-  var found=null;
-  var shops=getAllShops();
-  for(var i=0;i<shops.length;i++){ if(shops[i].id.toUpperCase()===s && shops[i].pass===p){ found=shops[i]; break; } }
-  if(!found){ document.getElementById('err').innerText="❌ Wrong Shop ID or Password. You typed: "+s; return; }
-  if(found.status!=="Active"){ document.getElementById('err').innerText="⛔ This shop dey Pending. Wait for Admin to approve."; return; }
-  currentShop=found; sessionStorage.setItem('sp_shop',JSON.stringify(currentShop)); showDash();
-}
-function showDash(){
-  document.getElementById('loginPage').style.display='none';
-  document.getElementById('signupPage').style.display='none';
-  document.getElementById('dashPage').style.display='block';
-  document.getElementById('shopLabel').innerText = currentShop.isAdmin ? "Admin • STEVE123 - Viewing ALL Shops" : (currentShop.name+" • "+currentShop.id);
-  document.getElementById('adminBox').style.display = currentShop.isAdmin ? 'block':'none';
-  if(currentShop.isAdmin){
-    document.getElementById('shopList').innerHTML = getAllShops().map(function(r){return "• <b>"+r.id+"</b> - "+r.name+" - "+r.status}).join('<br>');
-    var pending=getAllShops().filter(function(x){return x.status==="Pending"});
-    document.getElementById('pendingBox').innerHTML = pending.length ? "<hr><b>⏳ Pending Approvals</b><br>"+pending.map(function(r){return r.name+" ("+r.id+") <button onclick=\"approveShop('"+r.id+"')\" style=\"padding:5px 10px\">Approve</button><br>"}).join('') : "<p>No pending shops</p>";
-  }
-  load();
-}
-function approveShop(id){ var savedShops=JSON.parse(localStorage.getItem('sp_new_shops')||'[]'); var f=null; for(var i=0;i<savedShops.length;i++){ if(savedShops[i].id===id) f=savedShops[i]; } if(f){ f.status="Active"; localStorage.setItem('sp_new_shops',JSON.stringify(savedShops)); alert(id+" Approved!"); showDash(); } }
-function logout(){ sessionStorage.removeItem('sp_shop'); location.reload(); }
-function sendToSheet(obj){
-  fetch(API,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(obj)});
-  setTimeout(load,900);
-}
-function addProduct(){
-  var name=document.getElementById('newName').value.trim();
-  var qty=parseFloat(document.getElementById('newQty').value)||0;
-  var unit=document.getElementById('newUnit').value.trim()||"Pieces";
-  var reorder=parseFloat(document.getElementById('newReorder').value)||0;
-  if(!name){ document.getElementById('addMsg').innerText="❌ Type product name first"; return; }
-  document.getElementById('addMsg').innerText="⏳ Adding to Sheet...";
-  sendToSheet({action:'add',shop:currentShop.name,name:name,qty:qty,unit:unit,reorder:reorder});
-  document.getElementById('newName').value=""; document.getElementById('newQty').value=""; document.getElementById('newUnit').value=""; document.getElementById('newReorder').value="";
-}
-function changeQty(shop,name,delta){
-  var item=null; for(var i=0;i<all.length;i++){ if(all[i].shop===shop && all[i].name===name) item=all[i]; }
-  if(!item) return;
-  sendToSheet({action:'updateQty',shop:shop,name:name,qty:Math.max(0, item.qty+delta)});
-}
-function sellProduct(shop,name){
-  var item=null; for(var i=0;i<all.length;i++){ if(all[i].shop===shop && all[i].name===name) item=all[i]; }
-  if(!item) return;
-  var q=prompt("How many "+name+" you sell?", "1");
-  if(q===null) return;
-  var sellQty=parseFloat(q); if(isNaN(sellQty)||sellQty<=0){ alert("Type correct quantity"); return; }
-  if(sellQty>item.qty){ alert("No enough stock! You get only "+item.qty); return; }
-  var p=prompt("Price for 1 "+name+"? (Total go be "+(sellQty)+" x price)", "");
-  if(p===null) return;
-  var price=parseFloat(p); if(isNaN(price)||price<0){ alert("Type correct price"); return; }
-  sendToSheet({action:'sell',shop:shop,name:name,sellQty:sellQty,price:price});
-  alert("Sold! Stock don reduce, Sales don write.");
-}
-function editQty(shop,name){
-  var item=null; for(var i=0;i<all.length;i++){ if(all[i].shop===shop && all[i].name===name) item=all[i]; }
-  var val=prompt("New quantity for "+name, item.qty);
-  if(val===null) return;
-  var n=parseFloat(val); if(isNaN(n)){ alert("Type number"); return; }
-  sendToSheet({action:'updateQty',shop:shop,name:name,qty:n});
-}
-function deleteProduct(shop,name){
-  if(!confirm("Delete "+name+"?")) return;
-  sendToSheet({action:'delete',shop:shop,name:name});
-}
-function loadSales(){
-  fetch(API+"?action=sales").then(function(r){return r.json()}).then(function(d){
-    document.getElementById('totalMoney').innerText="₦"+Number(d.totalMoney||0).toLocaleString();
-    document.getElementById('todayMoney').innerText="₦"+Number(d.todayMoney||0).toLocaleString();
-  }).catch(function(e){});
-}
-function load(){
-  document.getElementById('status').innerText="Loading...";
-  loadSales();
-  fetch(API).then(function(r){return r.json()}).then(function(data){
-    all=data.map(function(x){return {shop:x.shop,name:x.name,qty:Number(x.qty)||0,unit:x.unit||'',reorder:Number(x.reorder)||0}});
-    if(!currentShop.isAdmin) all=all.filter(function(x){return x.shop===currentShop.name});
-    render();
-    document.getElementById('status').innerText="Loaded: "+all.length+" items from Sheet";
-  }).catch(function(e){ document.getElementById('status').innerText="Error loading sheet: "+e.message; });
-}
-function render(){
-  var q=(document.getElementById('search').value||'').toLowerCase();
-  var list=all.filter(function(x){return x.name.toLowerCase().indexOf(q)>-1 || x.shop.toLowerCase().indexOf(q)>-1});
-  document.getElementById('tItems').innerText=list.length;
-  document.getElementById('tQty').innerText=list.reduce(function(a,b){return a+b.qty},0);
-  document.getElementById('tLow').innerText=list.filter(function(x){return x.qty<=x.reorder}).length;
-  document.getElementById('tOk').innerText=list.filter(function(x){return x.qty>x.reorder}).length;
-  var html="";
-  for(var i=0;i<list.length;i++){ var x=list[i]; var safe=x.name.replace(/'/g,""); html+="<tr><td>"+x.shop+"</td><td>"+x.name+"</td><td>"+x.qty+" "+x.unit+"</td><td>"+x.reorder+"</td><td><span class=\"badge "+(x.qty<=x.reorder?'low':'ok')+"\">"+(x.qty<=x.reorder?'LOW - REORDER':'OK')+"</span></td><td><button class=\"smallBtn\" onclick=\"changeQty('"+x.shop+"','"+safe+"',-1)\">-</button><button class=\"smallBtn\" onclick=\"changeQty('"+x.shop+"','"+safe+"',1)\">+</button><button class=\"smallBtn\" style=\"background:#1e8449\" onclick=\"sellProduct('"+x.shop+"','"+safe+"')\">Sell</button><button class=\"smallBtn\" onclick=\"editQty('"+x.shop+"','"+safe+"')\">Edit</button><button class=\"smallBtn\" style=\"background:#c0392b\" onclick=\"deleteProduct('"+x.shop+"','"+safe+"')\">Delete</button></td></tr>"; }
-  document.getElementById('list').innerHTML=html||'<tr><td colspan="6">No items</td></tr>';
-}
-function filter(){ render(); }
-var savedShop=sessionStorage.getItem('sp_shop'); if(savedShop){ try{ currentShop=JSON.parse(savedShop); showDash(); }catch(e){} }
-</script>
-</body>
-</html>
+  if(!s||!p){ document.getElementById('
