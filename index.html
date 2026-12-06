@@ -2,120 +2,50 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title>StockPilot AI - Dashboard</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StockPilot</title>
 <style>
-*{box-sizing:border-box}
-html,body{margin:0;padding:0;width:100%;overflow-x:hidden;background:#f1f5f9;color:#0f172a;font-family:Arial}
-.header{background:#0f172a;color:white;padding:16px;display:flex;justify-content:space-between;align-items:center;width:100%}
-.header b{font-size:22px;white-space:nowrap}.header b span{color:#22c55e}.header small{color:#94a3b8;display:block;font-size:13px;margin-top:2px}
-.live{background:#14532d;color:#bbf7d0;padding:6px 10px;border-radius:20px;font-size:13px;font-weight:bold;white-space:nowrap}
-.main{padding:12px;width:100%;max-width:900px;margin:0 auto}
-.title h1{margin:0;font-size:26px}.title p{color:#64748b;margin:6px 0 14px 0;font-size:15px}
-.cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px;width:100%}
-.card{background:white;padding:14px 5px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.06);text-align:center;min-width:0}
-.card small{color:#64748b;font-size:12px}.card h1{margin:6px 0 0 0;font-size:26px}
-.green{color:#16a34a}.red{color:#dc2626}.blue{color:#2563eb}
-input{width:100%;padding:14px;border-radius:12px;border:1px solid #cbd5e1;font-size:16px;margin-bottom:10px}
-.addbtn{background:#22c55e;color:white;padding:15px;border:none;border-radius:12px;width:100%;font-size:17px;font-weight:bold;cursor:pointer;margin-bottom:12px}
-.form{background:white;padding:14px;border-radius:12px;margin-bottom:12px;display:none}
-.form h3{margin:0 0 10px 0;font-size:19px}.form input{margin-bottom:10px}
-.form button{padding:13px;border:none;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer;width:100%}
-.save{background:#22c55e;color:white}.cancel{background:#e2e8f0;color:#0f172a;margin-top:8px}
-.wrap{background:white;border-radius:12px;overflow-x:auto;box-shadow:0 2px 8px rgba(0,0,0,0.06);width:100%}
-table{width:100%;border-collapse:collapse;min-width:0}
-th{background:#0f172a;color:white;text-align:left;padding:12px 8px;font-size:14px}
-td{padding:12px 8px;border-bottom:1px solid #e2e8f0;font-size:15px}
-.badge{padding:5px 9px;border-radius:20px;font-size:12px;font-weight:bold;white-space:nowrap}
-.ok{background:#dcfce7;color:#166534}.low{background:#fee2e2;color:#991b1b}
-button{border:none;padding:9px 11px;border-radius:8px;cursor:pointer;font-weight:bold;font-size:15px}
-.add{background:#22c55e;color:white}.minus{background:#fee2e2;color:#991b1b}
-.refresh{background:#2563eb;color:white;padding:15px;border-radius:12px;width:100%;margin-top:14px;font-size:17px}
+body{font-family:Arial;padding:15px;background:#f6f6f6}
+h1{color:#0f7a4a}
+.card{background:#fff;padding:12px;margin:10px 0;border-radius:10px;box-shadow:0 1px 4px #ccc}
+.low{color:red;font-weight:bold}.ok{color:green;font-weight:bold}
+button{background:#0f7a4a;color:#fff;border:0;padding:10px 15px;border-radius:8px}
+input{padding:10px;width:90%;margin:10px 0;border-radius:8px;border:1px solid #ccc}
 </style>
 </head>
 <body>
-<div class="header"><div><b>StockPilot <span>AI</span></b><small>Stevecollection - Inventory Dashboard</small></div><div class="live">● LIVE</div></div>
-<div class="main">
-<div class="title"><h1>Inventory</h1><p>Manage your stock - Stevecollection</p></div>
-<div class="cards">
-<div class="card"><small>Total Items</small><h1 id="totalItems">0</h1></div>
-<div class="card"><small>Low Stock</small><h1 class="red" id="lowItems">0</h1></div>
-<div class="card"><small>Total Qty</small><h1 class="blue" id="totalQty">0</h1></div>
-</div>
-<button class="addbtn" onclick="showForm()">+ Add New Item</button>
-<div class="form" id="addForm">
-<h3>Add Item</h3>
-<input id="itemName" placeholder="Item name e.g. Spaghetti">
-<input id="itemQty" type="number" placeholder="Quantity">
-<input id="itemUnit" placeholder="Unit e.g. pcs / bags">
-<input id="itemMin" type="number" placeholder="Min stock e.g. 5">
-<button class="save" onclick="addItem()">Save to Sheet</button>
-<button class="cancel" onclick="hideForm()">Cancel</button>
-</div>
-<div class="wrap"><table><thead><tr><th>Item</th><th>Qty</th><th>Status</th><th>Action</th></tr></thead><tbody id="tbody"></tbody></table></div>
-<button class="refresh" onclick="location.reload()">Refresh</button>
-<p id="msg" style="text-align:center;color:#64748b"></p>
-</div>
+<h1>📦 StockPilot</h1>
+<p>Your Inventory Sheet</p>
+<input id="search" placeholder="Search Peak Milk, Milo..." oninput="filter()">
+<button onclick="load()">🔄 Refresh Stock</button>
+<div id="list">Loading...</div>
 <script>
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzdNMtAv56hHiQ7w-QnKUGAM0sgVbHV_zMuMUKo9cEIJAJeip7wFUGYbZgmzZ8qMRI/exec";
-const SHEET_ID = "1sBp0r5coex4JrL4dqfdrXZvKCgKyOdo-GEH2-ftX3hs";
-let items = JSON.parse(localStorage.getItem("stockpilot_items") || "[]");
-function showForm(){ document.getElementById("addForm").style.display="block"; }
-function hideForm(){ document.getElementById("addForm").style.display="none"; }
-function render(){
-  let tbody = document.getElementById("tbody");
-  tbody.innerHTML = "";
-  let low = 0, totalQty = 0;
-  items.forEach((it, idx) => {
-    totalQty += Number(it.qty);
-    let isLow = Number(it.qty) <= Number(it.min);
-    if(isLow) low++;
-    tbody.innerHTML += `<tr><td><b>${it.name}</b><br><small>${it.unit||""}</small></td><td>${it.qty}</td><td><span class="badge ${isLow?"low":"ok"}">${isLow?"LOW":"OK"}</span></td><td><button class="add" onclick="changeQty(${idx},1)">+</button> <button class="minus" onclick="changeQty(${idx},-1)">-</button></td></tr>`;
+const SHEET_ID="1rp7qEaog9RU2D75VYiVlKRqjYX3y7417xBqm9RbLh6c";
+const URL=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=Inventory`;
+let allRows=[];
+async function load(){
+  document.getElementById('list').innerHTML="Loading...";
+  try{
+    let r=await fetch(URL); let t=await r.text();
+    let rows=t.split("\n").map(x=>x.split(",").map(c=>c.replace(/"/g,'')));
+    allRows=rows.slice(1).filter(r=>r[0]);
+    show(allRows);
+  }catch(e){ document.getElementById('list').innerHTML="Cannot load sheet. Check sharing is 'Anyone with link can view'"; }
+}
+function show(rows){
+  let html="";
+  rows.forEach(row=>{
+    let name=row[0]||"Item"; let qty=row[1]||"0"; let price=row[2]||"";
+    let status=parseInt(qty)<=5 ? '<span class="low">⚠️ LOW STOCK</span>' : '<span class="ok">✅ In Stock</span>';
+    html+=`<div class="card"><b>${name}</b><br>Qty: ${qty} | Price: ${price}<br>${status}</div>`;
   });
-  document.getElementById("totalItems").innerText = items.length;
-  document.getElementById("lowItems").innerText = low;
-  document.getElementById("totalQty").innerText = totalQty;
+  document.getElementById('list').innerHTML=html||"No items";
 }
-async function loadFromSheet(){
-  try{
-    document.getElementById("msg").innerText = "Loading from Sheet...";
-    let r = await fetch(SCRIPT_URL);
-    let data = await r.json();
-    if(data && data.length>0){
-      items = data;
-      localStorage.setItem("stockpilot_items", JSON.stringify(items));
-      render();
-    }
-    document.getElementById("msg").innerText = "Connected to Sheet ✅";
-  }catch(e){ document.getElementById("msg").innerText = "Showing saved items (offline)"; }
+function filter(){
+  let q=document.getElementById('search').value.toLowerCase();
+  show(allRows.filter(r=>r[0].toLowerCase().includes(q)));
 }
-async function addItem(){
-  let name = document.getElementById("itemName").value.trim();
-  let qty = document.getElementById("itemQty").value;
-  let unit = document.getElementById("itemUnit").value.trim();
-  let min = document.getElementById("itemMin").value || 5;
-  if(!name || !qty){ alert("Put name and qty"); return; }
-  document.getElementById("msg").innerText = "Saving to Sheet...";
-  items.push({name, qty, unit, min});
-  localStorage.setItem("stockpilot_items", JSON.stringify(items));
-  render(); hideForm();
-  try{
-    await fetch(SCRIPT_URL, {method:"POST", mode:"no-cors", headers:{"Content-Type":"application/json"}, body: JSON.stringify({sheetId:SHEET_ID, action:"add", name:name, qty:qty, unit:unit, min:min})});
-    document.getElementById("msg").innerText = "Saved! Check your Sheet.";
-  }catch(e){ document.getElementById("msg").innerText = "Saved locally, but Sheet failed."; }
-  document.getElementById("itemName").value=""; document.getElementById("itemQty").value="";
-}
-async function changeQty(idx, d){
-  items[idx].qty = Number(items[idx].qty) + d;
-  if(items[idx].qty < 0) items[idx].qty = 0;
-  localStorage.setItem("stockpilot_items", JSON.stringify(items));
-  render();
-  try{
-    await fetch(SCRIPT_URL, {method:"POST", mode:"no-cors", headers:{"Content-Type":"application/json"}, body: JSON.stringify({sheetId:SHEET_ID, action:"update", name:items[idx].name, qty:items[idx].qty})});
-  }catch(e){}
-}
-render();
-loadFromSheet();
+load();
 </script>
 </body>
 </html>
