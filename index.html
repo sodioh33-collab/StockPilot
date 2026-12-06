@@ -91,8 +91,7 @@ const SHOPS=[
   {id:"TEST001", name:"Test Shop", pass:"Test123", status:"Active", isAdmin:false},
   {id:"MUSA001", name:"Musa Store", pass:"Musa123", status:"Active", isAdmin:false},
 ];
-const SHEET_ID="1rp7qEaog9RU2D75VYiVlKRqjYX3y7417xBqm9RbLh6c";
-const INV_URL=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=Inventory`;
+const API="https://script.google.com/macros/s/AKfycbx2uEcyeJ-Yom48pWcvOT2FjedY51pPQejSqc9gUcWdhUqplI8pVHXI36h08dLqMzx9ag/exec";
 let all=[], currentShop=null;
 
 function getAllShops(){ let saved=JSON.parse(localStorage.getItem('sp_new_shops')||'[]'); return [...SHOPS,...saved]; }
@@ -112,7 +111,6 @@ function doSignup(){
   document.getElementById('suErr').innerText="";
   document.getElementById('suOk').innerText="✅ Account created! Wait for Admin to approve, then login with "+id;
 }
-function parseCSV(t){ let rows=[],row=[],cur='',inQ=false; for(let i=0;i<t.length;i++){let c=t[i]; if(c=='"'){if(inQ&&t[i+1]=='"'){cur+='"';i++;}else inQ=!inQ;} else if(c==','&&!inQ){row.push(cur);cur='';} else if((c=='\n'||c=='\r')&&!inQ){if(c=='\r'&&t[i+1]=='\n')i++; row.push(cur);cur='';rows.push(row);row=[];} else cur+=c;} if(cur!==''||row.length){row.push(cur);rows.push(row);} return rows; }
 function doLogin(){
   let s=document.getElementById('shop').value.trim().toUpperCase();
   let p=document.getElementById('pass').value.trim();
@@ -139,69 +137,45 @@ function approveShop(id){ let saved=JSON.parse(localStorage.getItem('sp_new_shop
 function logout(){ sessionStorage.removeItem('sp_shop'); location.reload(); }
 let saved=sessionStorage.getItem('sp_shop'); if(saved){ currentShop=JSON.parse(saved); showDash(); }
 
-// ===== ADD / EDIT / DELETE - SAVE FOR PHONE =====
-function getEdits(){ return JSON.parse(localStorage.getItem('sp_edits')||'{}'); }
-function setEdits(o){ localStorage.setItem('sp_edits',JSON.stringify(o)); }
-function getNewProducts(){ return JSON.parse(localStorage.getItem('sp_new_products')||'[]'); }
-function getDeleted(){ return JSON.parse(localStorage.getItem('sp_deleted')||'[]'); }
-function keyFor(shop,name){ return shop+"|"+name.toLowerCase(); }
-
+// ===== NOW USES APPS SCRIPT - REAL SHEET =====
+async function sendToSheet(obj){
+  await fetch(API,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(obj)});
+  setTimeout(load,900);
+}
 function addProduct(){
   let name=document.getElementById('newName').value.trim();
   let qty=parseFloat(document.getElementById('newQty').value)||0;
   let unit=document.getElementById('newUnit').value.trim()||"Pieces";
   let reorder=parseFloat(document.getElementById('newReorder').value)||0;
   if(!name){ document.getElementById('addMsg').innerText="❌ Type product name first"; return; }
-  let shopName = currentShop.isAdmin ? currentShop.name : currentShop.name;
-  // Admin fit add for Stevecollection, normal shop add for their own shop
-  let arr=getNewProducts();
-  arr.push({shop:shopName,name:name,qty:qty,unit:unit,reorder:reorder});
-  localStorage.setItem('sp_new_products',JSON.stringify(arr));
-  document.getElementById('addMsg').innerText="✅ "+name+" added!";
+  document.getElementById('addMsg').innerText="⏳ Adding to Sheet...";
+  sendToSheet({action:'add',shop:currentShop.name,name:name,qty:qty,unit:unit,reorder:reorder});
   document.getElementById('newName').value=""; document.getElementById('newQty').value=""; document.getElementById('newUnit').value=""; document.getElementById('newReorder').value="";
-  load();
 }
 function changeQty(shop,name,delta){
-  let edits=getEdits();
-  let k=keyFor(shop,name);
   let item=all.find(x=>x.shop===shop && x.name===name);
   if(!item) return;
-  let newQty=Math.max(0, item.qty+delta);
-  edits[k]={qty:newQty};
-  setEdits(edits);
-  load();
+  sendToSheet({action:'updateQty',shop:shop,name:name,qty:Math.max(0, item.qty+delta)});
 }
 function editQty(shop,name){
   let item=all.find(x=>x.shop===shop && x.name===name);
   let val=prompt("New quantity for "+name, item.qty);
   if(val===null) return;
   let n=parseFloat(val); if(isNaN(n)){ alert("Type number"); return; }
-  let edits=getEdits(); edits[keyFor(shop,name)]={qty:n}; setEdits(edits); load();
+  sendToSheet({action:'updateQty',shop:shop,name:name,qty:n});
 }
 function deleteProduct(shop,name){
   if(!confirm("Delete "+name+"?")) return;
-  let del=getDeleted(); del.push(keyFor(shop,name)); localStorage.setItem('sp_deleted',JSON.stringify(del));
-  // remove from new products too
-  let arr=getNewProducts().filter(x=>!(x.shop===shop && x.name.toLowerCase()===name.toLowerCase()));
-  localStorage.setItem('sp_new_products',JSON.stringify(arr));
-  load();
+  sendToSheet({action:'delete',shop:shop,name:name});
 }
-
 async function load(){
   document.getElementById('status').innerText="Loading...";
   try{
-    let r=await fetch(INV_URL); let rows=parseCSV(await r.text());
-    let base=rows.slice(1).map(r=>({shop:(r[0]||'').trim(), name:(r[1]||'').trim(), qty:parseFloat((r[2]||'0').replace(/[^0-9.-]/g,''))||0, unit:(r[3]||'').trim(), reorder:parseFloat((r[4]||'0').replace(/[^0-9.-]/g,''))||0})).filter(x=>x.name && x.name.toLowerCase()!=='product_name');
-    // Apply edits + deletes + new products
-    let edits=getEdits(); let del=getDeleted();
-    base=base.filter(x=>!del.includes(keyFor(x.shop,x.name)));
-    base.forEach(x=>{ let e=edits[keyFor(x.shop,x.name)]; if(e && e.qty!==undefined) x.qty=e.qty; });
-    let news=getNewProducts().filter(x=>!del.includes(keyFor(x.shop,x.name)));
-    news.forEach(x=>{ let e=edits[keyFor(x.shop,x.name)]; if(e && e.qty!==undefined) x.qty=e.qty; });
-    all=[...base, ...news];
+    let r=await fetch(API); all=await r.json();
+    all=all.map(x=>({shop:x.shop,name:x.name,qty:Number(x.qty)||0,unit:x.unit||'',reorder:Number(x.reorder)||0}));
     if(!currentShop.isAdmin) all=all.filter(x=>x.shop===currentShop.name);
     render();
-    document.getElementById('status').innerText="Loaded: "+all.length+" items";
+    document.getElementById('status').innerText="Loaded: "+all.length+" items from Sheet";
   }catch(e){ document.getElementById('status').innerText="Error loading sheet: "+e.message; }
 }
 function render(){
