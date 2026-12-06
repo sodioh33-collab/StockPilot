@@ -86,7 +86,7 @@ const SHOPS=[
   {id:"TEST001", name:"Test Shop", pass:"Test123", status:"Active", isAdmin:false},
   {id:"MUSA001", name:"Musa Store", pass:"Musa123", status:"Active", isAdmin:false},
 ];
-const API="https://script.google.com/macros/s/AKfycbwKe0aAlKvmuiELTgCQPI3z6ZcvBgEYj41w8W7S7Xj5DTg3Lf0S-9o71NdJtbUlsVWFyA/exec";
+const API="https://script.google.com/macros/s/AKfycbztuJ-1_jZ2wck04sa6YRAKxlqK4oawUvJn8MQf8qADoeGohI0B9iOeA5eSjt9-2Ok3rQ/exec";
 let all=[], currentShop=null;
 function getAllShops(){ let saved=JSON.parse(localStorage.getItem('sp_new_shops')||'[]'); return [...SHOPS,...saved]; }
 function togglePass(){ let p=document.getElementById('pass'); p.type=p.type==='password'?'text':'password'; }
