@@ -25,6 +25,9 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 .flex{display:flex;gap:8px} .flex input{flex:1}
 .modal{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;z-index:99}
 .modalBox{background:#fff;width:90%;max-width:350px;padding:20px;border-radius:15px;text-align:center}
+.receipt{border:2px dashed #333;padding:15px;text-align:left;font-family:monospace}
+.receipt h3{text-align:center;margin:5px 0}
+.receipt hr{border-top:1px dashed #333}
 </style>
 </head>
 <body>
@@ -75,16 +78,22 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <div class="card"><small>Total Quantity</small><h2 id="tQty">-</h2></div>
 <div class="card"><small>Need Reorder</small><h2 id="tLow">-</h2></div>
 <div class="card"><small>Items OK</small><h2 id="tOk">-</h2></div>
+<div class="card" style="background:#ffcc00;color:#000"><small>💰 Total Sales Today</small><h2 id="tSalesToday">₦0</h2><small id="tSalesCount">0 sales today</small></div>
+<div class="card" style="background:#6c3483;color:#fff"><small>💰 Total Sales All Time</small><h2 id="tSalesAll">₦0</h2></div>
 <div class="card"><small>Source</small><h2 style="font-size:16px">Supabase ✅</h2></div>
 </div>
 <input id="search" placeholder="🔍 Search..." oninput="filter()">
 <button onclick="load()" style="margin-top:10px">🔄 Refresh</button>
 <p id="status"></p>
 <table><thead><tr><th>Product</th><th>Qty</th><th>Price</th><th>Category</th><th>Status</th><th>Action</th></tr></thead><tbody id="list"></tbody></table>
+
+<h3 style="margin-top:25px">🧾 Sales History</h3>
+<button onclick="clearSales()" style="background:#c0392b">Clear History</button>
+<table style="margin-top:10px"><thead><tr><th>Date / Time</th><th>Product</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead><tbody id="salesList"></tbody></table>
+<p id="noSales" style="text-align:center;color:#888">No sales yet - Sell Milk now to see am here</p>
 </div>
 </div>
 
-<!-- SELL POPUP - PRICE YOU FIT EDIT -->
 <div id="sellModal" class="modal">
 <div class="modalBox">
 <h3 id="sellTitle">Sell Product</h3>
@@ -99,7 +108,6 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 </div>
 </div>
 
-<!-- EDIT POPUP - QTY + PRICE -->
 <div id="editModal" class="modal">
 <div class="modalBox">
 <h3 id="editTitle">Edit Product</h3>
@@ -113,6 +121,25 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 </div>
 </div>
 
+<div id="receiptModal" class="modal">
+<div class="modalBox">
+<div class="receipt">
+<h3>📦 StockPilot</h3>
+<p style="text-align:center;margin:0" id="receiptShop"></p>
+<p style="text-align:center;margin:0" id="receiptDate"></p>
+<hr>
+<p id="receiptItem"></p>
+<p id="receiptQty"></p>
+<p id="receiptPrice"></p>
+<hr>
+<h3 id="receiptTotal"></h3>
+<p style="text-align:center">Thank you for buying! 🙏</p>
+<p style="text-align:center;font-size:11px">Powered by StockPilot</p>
+</div>
+<button onclick="closeReceipt()" style="width:100%;background:#1e8449;margin-top:12px">Done ✅</button>
+</div>
+</div>
+
 <script>
 var SHOPS=[
   {id:"STEVE123", name:"Stevecollection", pass:"VICTory123@#$", status:"Active", isAdmin:true},
@@ -123,6 +150,8 @@ var SUPABASE_URL="https://mlhtxpdsymzcmfkrvkug.supabase.co";
 var SUPABASE_KEY="sb_publishable_2NKY-TR7t2HjB23j7Y8GhQ_VuPorck6";
 var HEADERS={"apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY,"Content-Type":"application/json","Prefer":"return=representation"};
 var all=[], currentShop=null, sellIndex=-1, editIndex=-1;
+function getSales(){ try{ return JSON.parse(localStorage.getItem('sp_sales')||'[]'); }catch(e){ return []; } }
+function saveSales(s){ localStorage.setItem('sp_sales',JSON.stringify(s)); }
 function getAllShops(){ var s=JSON.parse(localStorage.getItem('sp_new_shops')||'[]'); return SHOPS.concat(s); }
 function showSignup(){ document.getElementById('loginPage').style.display='none'; document.getElementById('signupPage').style.display='block'; }
 function showLogin(){ document.getElementById('signupPage').style.display='none'; document.getElementById('loginPage').style.display='block'; }
@@ -161,7 +190,7 @@ function showDash(){
     var pending=getAllShops().filter(function(x){return x.status==="Pending"});
     document.getElementById('pendingBox').innerHTML = pending.length ? "<hr><b>⏳ Pending Approvals</b><br>"+pending.map(function(r){return r.name+" ("+r.id+") <button onclick=\"approveShop('"+r.id+"')\" style=\"padding:5px 10px\">Approve</button><br>"}).join('') : "<p>No pending shops</p>";
   }
-  load();
+  load(); renderSales();
 }
 function approveShop(id){ var savedShops=JSON.parse(localStorage.getItem('sp_new_shops')||'[]'); var f=null; for(var i=0;i<savedShops.length;i++){ if(savedShops[i].id===id) f=savedShops[i]; } if(f){ f.status="Active"; localStorage.setItem('sp_new_shops',JSON.stringify(savedShops)); alert(id+" Approved!"); showDash(); } }
 function logout(){ sessionStorage.removeItem('sp_shop'); location.reload(); }
@@ -211,9 +240,50 @@ function confirmSell(){
   document.getElementById('sellMsg').innerText="⏳ Selling...";
   var patch={quantity:item.qty-sellQty};
   if(item.price!==sellPrice){ patch.price=sellPrice; }
+  var total=sellQty*sellPrice;
   fetch(SUPABASE_URL+"/rest/v1/products?id=eq."+item.id,{method:"PATCH",headers:HEADERS,body:JSON.stringify(patch)})
-  .then(function(){ closeSell(); alert("Sold! "+sellQty+" "+item.name+" for ₦"+(sellQty*sellPrice).toLocaleString()+". Stock don reduce."); load(); })
+  .then(function(){
+    closeSell();
+    var sales=getSales();
+    sales.unshift({shop:currentShop.id,shopName:currentShop.name,name:item.name,qty:sellQty,price:sellPrice,total:total,date:new Date().toLocaleString()});
+    saveSales(sales);
+    renderSales();
+    showReceipt(item.name,sellQty,sellPrice,total);
+    load();
+  })
   .catch(function(e){ document.getElementById('sellMsg').innerText="Error: "+e.message; });
+}
+function showReceipt(name,qty,price,total){
+  document.getElementById('receiptShop').innerText=currentShop.name+" • "+currentShop.id;
+  document.getElementById('receiptDate').innerText=new Date().toLocaleString();
+  document.getElementById('receiptItem').innerText="Item: "+name;
+  document.getElementById('receiptQty').innerText="Qty: "+qty;
+  document.getElementById('receiptPrice').innerText="Price: ₦"+price.toLocaleString()+" each";
+  document.getElementById('receiptTotal').innerText="TOTAL: ₦"+total.toLocaleString();
+  document.getElementById('receiptModal').style.display='flex';
+}
+function closeReceipt(){ document.getElementById('receiptModal').style.display='none'; }
+function renderSales(){
+  var sales=getSales();
+  var mySales = currentShop && !currentShop.isAdmin ? sales.filter(function(s){return s.shop===currentShop.id}) : sales;
+  var today=new Date().toDateString();
+  var todaySales=mySales.filter(function(s){ return new Date(s.date).toDateString()===today || s.date.indexOf(new Date().toLocaleDateString())>-1 });
+  var todayTotal=todaySales.reduce(function(a,b){return a+(b.total||0)},0);
+  var allTotal=mySales.reduce(function(a,b){return a+(b.total||0)},0);
+  document.getElementById('tSalesToday').innerText="₦"+todayTotal.toLocaleString();
+  document.getElementById('tSalesCount').innerText=todaySales.length+" sales today";
+  document.getElementById('tSalesAll').innerText="₦"+allTotal.toLocaleString();
+  if(mySales.length===0){ document.getElementById('salesList').innerHTML=""; document.getElementById('noSales').style.display='block'; return; }
+  document.getElementById('noSales').style.display='none';
+  var html="";
+  for(var i=0;i<mySales.length;i++){ var s=mySales[i]; html+="<tr><td>"+s.date+"</td><td>"+s.name+"</td><td>"+s.qty+"</td><td>₦"+s.price.toLocaleString()+"</td><td><b>₦"+s.total.toLocaleString()+"</b></td></tr>"; }
+  document.getElementById('salesList').innerHTML=html;
+}
+function clearSales(){
+  if(!confirm("Clear all sales history?")) return;
+  var sales=getSales();
+  if(currentShop && !currentShop.isAdmin){ sales=sales.filter(function(s){return s.shop!==currentShop.id}); } else { sales=[]; }
+  saveSales(sales); renderSales();
 }
 function editQty(index){
   editIndex=index;
