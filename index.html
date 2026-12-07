@@ -87,11 +87,9 @@ var SHOPS=[
   {id:"TEST001", name:"Test Shop", pass:"Test123", status:"Active", isAdmin:false},
   {id:"MUSA001", name:"Musa Store", pass:"Musa123", status:"Active", isAdmin:false},
 ];
-// --- SUPABASE CONNECTION - YOUR PROJECT ---
 var SUPABASE_URL="https://mlhtxpdsymzcmfkrvkug.supabase.co";
 var SUPABASE_KEY="sb_publishable_2NKY-TR7t2HjB23j7Y8GhQ_VuPorck6";
 var HEADERS={"apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY,"Content-Type":"application/json","Prefer":"return=representation"};
-
 var all=[], currentShop=null;
 function getAllShops(){ var s=JSON.parse(localStorage.getItem('sp_new_shops')||'[]'); return SHOPS.concat(s); }
 function showSignup(){ document.getElementById('loginPage').style.display='none'; document.getElementById('signupPage').style.display='block'; }
@@ -135,7 +133,6 @@ function showDash(){
 }
 function approveShop(id){ var savedShops=JSON.parse(localStorage.getItem('sp_new_shops')||'[]'); var f=null; for(var i=0;i<savedShops.length;i++){ if(savedShops[i].id===id) f=savedShops[i]; } if(f){ f.status="Active"; localStorage.setItem('sp_new_shops',JSON.stringify(savedShops)); alert(id+" Approved!"); showDash(); } }
 function logout(){ sessionStorage.removeItem('sp_shop'); location.reload(); }
-
 function addProduct(){
   var name=document.getElementById('newName').value.trim();
   var qty=parseFloat(document.getElementById('newQty').value)||0;
@@ -144,7 +141,7 @@ function addProduct(){
   var category=document.getElementById('newCategory').value.trim()||"General";
   if(!name){ document.getElementById('addMsg').innerText="❌ Type product name first"; return; }
   document.getElementById('addMsg').innerText="⏳ Adding to Supabase...";
-  fetch(SUPABASE_URL+"/rest/v1/products",{method:"POST",headers:HEADERS,body:JSON.stringify({name:name,quantity:qty,price:price,category:category})})
+  fetch(SUPABASE_URL+"/rest/v1/products",{method:"POST",headers:HEADERS,body:JSON.stringify({name:name,quantity:qty,price:price,category:category,shop_id:currentShop.id})})
   .then(function(r){ if(!r.ok) throw new Error("Supabase error "+r.status); return r.json(); })
   .then(function(){ document.getElementById('addMsg').innerText="✅ Added!"; document.getElementById('newName').value=""; document.getElementById('newQty').value=""; document.getElementById('newPrice').value=""; document.getElementById('newCategory').value=""; load(); })
   .catch(function(e){ document.getElementById('addMsg').innerText="❌ "+e.message+" - Check RLS / Policies in Supabase"; });
@@ -173,10 +170,12 @@ function deleteProduct(id,name){
 }
 function load(){
   document.getElementById('status').innerText="Loading from Supabase...";
-  fetch(SUPABASE_URL+"/rest/v1/products?select=*&order=created_at.desc",{headers:HEADERS})
+  var url=SUPABASE_URL+"/rest/v1/products?select=*&order=created_at.desc";
+  if(currentShop && !currentShop.isAdmin){ url += "&shop_id=eq."+currentShop.id; }
+  fetch(url,{headers:HEADERS})
   .then(function(r){ if(!r.ok) throw new Error("Supabase "+r.status+" - Check RLS Policies"); return r.json(); })
   .then(function(data){
-    all=data.map(function(x){return {id:x.id,name:x.name,qty:Number(x.quantity)||0,price:Number(x.price)||0,category:x.category||"General",reorder:10,shop:currentShop?currentShop.name:"Shop"}});
+    all=data.map(function(x){return {id:x.id,name:x.name,qty:Number(x.quantity)||0,price:Number(x.price)||0,category:x.category||"General",reorder:10,shop:x.shop_id||"Shop"}});
     render();
     document.getElementById('status').innerText="Loaded: "+all.length+" items from Supabase ✅";
   }).catch(function(e){ document.getElementById('status').innerText="Error: "+e.message; });
