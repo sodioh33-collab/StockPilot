@@ -28,6 +28,8 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 .receipt{border:2px dashed #333;padding:15px;text-align:left;font-family:monospace}
 .receipt h3{text-align:center;margin:5px 0}
 .receipt hr{border-top:1px dashed #333}
+.lowAlert{background:#fde2e2;border:2px solid #c0392b;color:#c0392b;padding:15px;border-radius:12px;margin-bottom:15px;display:none;font-weight:bold}
+@media print{ body *{visibility:hidden} #receiptModal, #receiptModal *{visibility:visible} #receiptModal{display:flex!important;position:absolute;top:0;left:0;right:0;background:#fff} #receiptModal button{display:none!important} }
 </style>
 </head>
 <body>
@@ -59,16 +61,20 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <div id="dashPage" style="display:none">
 <div class="top"><div><b>📦 StockPilot</b><br><small id="shopLabel"></small></div><button onclick="logout()" style="background:#ffcc00;color:#000;padding:8px 12px">Logout</button></div>
 <div class="wrap">
+<div id="lowAlert" class="lowAlert">⚠️ LOW STOCK ALERT: <span id="lowAlertText"></span></div>
 <div id="adminBox" style="display:none;background:#fff;padding:15px;border-radius:12px;margin-bottom:15px"><b>👑 Admin - All Shops</b><p id="shopList"></p><div id="pendingBox"></div></div>
 <div class="addBox">
 <b>➕ Add New Product</b>
 <input id="newName" placeholder="Product Name - e.g Milk">
 <div class="flex">
 <input id="newQty" type="number" placeholder="Qty - e.g 50">
-<input id="newPrice" type="number" placeholder="Price - e.g 500">
-<input id="newReorder" type="number" placeholder="Reorder At - e.g 10">
+<input id="newPrice" type="number" placeholder="Sell Price - e.g 500">
+<input id="newCost" type="number" placeholder="Cost Price - e.g 400 (for profit)">
 </div>
+<div class="flex">
+<input id="newReorder" type="number" placeholder="Reorder At - e.g 10">
 <input id="newCategory" placeholder="Category - e.g Drinks">
+</div>
 <button onclick="addProduct()" style="width:100%">Add Product</button>
 <p id="addMsg" class="okmsg"></p>
 </div>
@@ -80,16 +86,19 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <div class="card"><small>Items OK</small><h2 id="tOk">-</h2></div>
 <div class="card" style="background:#ffcc00;color:#000"><small>💰 Total Sales Today</small><h2 id="tSalesToday">₦0</h2><small id="tSalesCount">0 sales today</small></div>
 <div class="card" style="background:#6c3483;color:#fff"><small>💰 Total Sales All Time</small><h2 id="tSalesAll">₦0</h2></div>
-<div class="card"><small>Source</small><h2 style="font-size:16px">Supabase ✅</h2></div>
+<div class="card" style="background:#2980b9;color:#fff"><small>📈 Profit Today</small><h2 id="tProfitToday">₦0</h2><small id="tProfitAll">Profit All Time: ₦0</small></div>
 </div>
 <input id="search" placeholder="🔍 Search..." oninput="filter()">
 <button onclick="load()" style="margin-top:10px">🔄 Refresh</button>
 <p id="status"></p>
-<table><thead><tr><th>Product</th><th>Qty</th><th>Price</th><th>Category</th><th>Status</th><th>Action</th></tr></thead><tbody id="list"></tbody></table>
+<table><thead><tr><th>Product</th><th>Qty</th><th>Price</th><th>Cost</th><th>Category</th><th>Status</th><th>Action</th></tr></thead><tbody id="list"></tbody></table>
+
+<h3 style="margin-top:25px">📈 Daily Profit Report</h3>
+<table><thead><tr><th>Date</th><th>Sales</th><th>Revenue</th><th>Profit</th></tr></thead><tbody id="profitList"></tbody></table>
 
 <h3 style="margin-top:25px">🧾 Sales History</h3>
 <button onclick="clearSales()" style="background:#c0392b">Clear History</button>
-<table style="margin-top:10px"><thead><tr><th>Date / Time</th><th>Product</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead><tbody id="salesList"></tbody></table>
+<table style="margin-top:10px"><thead><tr><th>Date / Time</th><th>Product</th><th>Qty</th><th>Price</th><th>Total</th><th>Profit</th></tr></thead><tbody id="salesList"></tbody></table>
 <p id="noSales" style="text-align:center;color:#888">No sales yet - Sell Milk now to see am here</p>
 </div>
 </div>
@@ -113,8 +122,10 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <h3 id="editTitle">Edit Product</h3>
 <p>Quantity</p>
 <input id="editQtyInput" type="number" min="0">
-<p>Price ₦</p>
+<p>Sell Price ₦</p>
 <input id="editPriceInput" type="number" min="0">
+<p>Cost Price ₦ (for profit)</p>
+<input id="editCostInput" type="number" min="0">
 <button onclick="confirmEdit()" style="width:100%;background:#0f2a4a">Save Changes ✅</button>
 <button onclick="closeEdit()" style="width:100%;background:#ccc;color:#000;margin-top:8px">Cancel</button>
 <p id="editMsg" class="err"></p>
@@ -123,7 +134,7 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 
 <div id="receiptModal" class="modal">
 <div class="modalBox">
-<div class="receipt">
+<div class="receipt" id="receiptBox">
 <h3>📦 StockPilot</h3>
 <p style="text-align:center;margin:0" id="receiptShop"></p>
 <p style="text-align:center;margin:0" id="receiptDate"></p>
@@ -136,7 +147,8 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <p style="text-align:center">Thank you for buying! 🙏</p>
 <p style="text-align:center;font-size:11px">Powered by StockPilot</p>
 </div>
-<button onclick="closeReceipt()" style="width:100%;background:#1e8449;margin-top:12px">Done ✅</button>
+<button onclick="printReceipt()" style="width:100%;background:#0f2a4a;margin-top:12px">🖨️ Print Receipt</button>
+<button onclick="closeReceipt()" style="width:100%;background:#1e8449;margin-top:8px">Done ✅</button>
 </div>
 </div>
 
@@ -152,6 +164,8 @@ var HEADERS={"apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY,"Conte
 var all=[], currentShop=null, sellIndex=-1, editIndex=-1;
 function getSales(){ try{ return JSON.parse(localStorage.getItem('sp_sales')||'[]'); }catch(e){ return []; } }
 function saveSales(s){ localStorage.setItem('sp_sales',JSON.stringify(s)); }
+function getCosts(){ try{ return JSON.parse(localStorage.getItem('sp_costs')||'{}'); }catch(e){ return {}; } }
+function saveCosts(c){ localStorage.setItem('sp_costs',JSON.stringify(c)); }
 function getAllShops(){ var s=JSON.parse(localStorage.getItem('sp_new_shops')||'[]'); return SHOPS.concat(s); }
 function showSignup(){ document.getElementById('loginPage').style.display='none'; document.getElementById('signupPage').style.display='block'; }
 function showLogin(){ document.getElementById('signupPage').style.display='none'; document.getElementById('loginPage').style.display='block'; }
@@ -198,15 +212,17 @@ function addProduct(){
   var name=document.getElementById('newName').value.trim();
   var qty=parseFloat(document.getElementById('newQty').value)||0;
   var price=parseFloat(document.getElementById('newPrice').value)||0;
+  var cost=parseFloat(document.getElementById('newCost').value)||0;
   var reorder=parseFloat(document.getElementById('newReorder').value)||10;
   var category=document.getElementById('newCategory').value.trim()||"General";
   if(!name){ document.getElementById('addMsg').innerText="❌ Type product name first"; return; }
-  if(!price){ document.getElementById('addMsg').innerText="❌ Put Price! E.g 500"; return; }
+  if(!price){ document.getElementById('addMsg').innerText="❌ Put Sell Price! E.g 500"; return; }
   document.getElementById('addMsg').innerText="⏳ Adding to Supabase...";
+  if(cost){ var costs=getCosts(); costs[currentShop.id+"_"+name.toLowerCase()]=cost; saveCosts(costs); }
   fetch(SUPABASE_URL+"/rest/v1/products",{method:"POST",headers:HEADERS,body:JSON.stringify({name:name,quantity:qty,price:price,category:category,shop_id:currentShop.id})})
   .then(function(r){ if(!r.ok) throw new Error("Supabase error "+r.status); return r.json(); })
-  .then(function(){ document.getElementById('addMsg').innerText="✅ Added! Price ₦"+price.toLocaleString()+" saved"; document.getElementById('newName').value=""; document.getElementById('newQty').value=""; document.getElementById('newPrice').value=""; document.getElementById('newCategory').value=""; load(); })
-  .catch(function(e){ document.getElementById('addMsg').innerText="❌ "+e.message+" - Check RLS / Policies in Supabase"; });
+  .then(function(){ document.getElementById('addMsg').innerText="✅ Added! Sell ₦"+price.toLocaleString()+" Cost ₦"+cost.toLocaleString(); document.getElementById('newName').value=""; document.getElementById('newQty').value=""; document.getElementById('newPrice').value=""; document.getElementById('newCost').value=""; document.getElementById('newCategory').value=""; load(); })
+  .catch(function(e){ document.getElementById('addMsg').innerText="❌ "+e.message; });
 }
 function changeQty(index,delta){
   var item=all[index]; if(!item) return;
@@ -241,11 +257,13 @@ function confirmSell(){
   var patch={quantity:item.qty-sellQty};
   if(item.price!==sellPrice){ patch.price=sellPrice; }
   var total=sellQty*sellPrice;
+  var costs=getCosts(); var cost=costs[currentShop.id+"_"+item.name.toLowerCase()]||item.cost||0;
+  var profit=(sellPrice-cost)*sellQty; if(!cost) profit=total;
   fetch(SUPABASE_URL+"/rest/v1/products?id=eq."+item.id,{method:"PATCH",headers:HEADERS,body:JSON.stringify(patch)})
   .then(function(){
     closeSell();
     var sales=getSales();
-    sales.unshift({shop:currentShop.id,shopName:currentShop.name,name:item.name,qty:sellQty,price:sellPrice,total:total,date:new Date().toLocaleString()});
+    sales.unshift({shop:currentShop.id,shopName:currentShop.name,name:item.name,qty:sellQty,price:sellPrice,cost:cost,total:total,profit:profit,date:new Date().toLocaleString(),day:new Date().toDateString()});
     saveSales(sales);
     renderSales();
     showReceipt(item.name,sellQty,sellPrice,total);
@@ -263,20 +281,30 @@ function showReceipt(name,qty,price,total){
   document.getElementById('receiptModal').style.display='flex';
 }
 function closeReceipt(){ document.getElementById('receiptModal').style.display='none'; }
+function printReceipt(){ window.print(); }
 function renderSales(){
   var sales=getSales();
   var mySales = currentShop && !currentShop.isAdmin ? sales.filter(function(s){return s.shop===currentShop.id}) : sales;
   var today=new Date().toDateString();
-  var todaySales=mySales.filter(function(s){ return new Date(s.date).toDateString()===today || s.date.indexOf(new Date().toLocaleDateString())>-1 });
+  var todaySales=mySales.filter(function(s){ return s.day===today || new Date(s.date).toDateString()===today });
   var todayTotal=todaySales.reduce(function(a,b){return a+(b.total||0)},0);
+  var todayProfit=todaySales.reduce(function(a,b){return a+(b.profit||b.total||0)},0);
   var allTotal=mySales.reduce(function(a,b){return a+(b.total||0)},0);
+  var allProfit=mySales.reduce(function(a,b){return a+(b.profit||b.total||0)},0);
   document.getElementById('tSalesToday').innerText="₦"+todayTotal.toLocaleString();
   document.getElementById('tSalesCount').innerText=todaySales.length+" sales today";
   document.getElementById('tSalesAll').innerText="₦"+allTotal.toLocaleString();
+  document.getElementById('tProfitToday').innerText="₦"+todayProfit.toLocaleString();
+  document.getElementById('tProfitAll').innerText="Profit All Time: ₦"+allProfit.toLocaleString();
+  var byDay={};
+  mySales.forEach(function(s){ var d=s.day||new Date(s.date).toDateString(); if(!byDay[d]) byDay[d]={count:0,total:0,profit:0}; byDay[d].count++; byDay[d].total+=s.total||0; byDay[d].profit+=s.profit||s.total||0; });
+  var days=Object.keys(byDay);
+  if(days.length===0){ document.getElementById('profitList').innerHTML='<tr><td colspan="4">No sales yet</td></tr>'; }
+  else { var ph=""; days.forEach(function(d){ ph+="<tr><td>"+d+"</td><td>"+byDay[d].count+"</td><td>₦"+byDay[d].total.toLocaleString()+"</td><td><b>₦"+byDay[d].profit.toLocaleString()+"</b></td></tr>"; }); document.getElementById('profitList').innerHTML=ph; }
   if(mySales.length===0){ document.getElementById('salesList').innerHTML=""; document.getElementById('noSales').style.display='block'; return; }
   document.getElementById('noSales').style.display='none';
   var html="";
-  for(var i=0;i<mySales.length;i++){ var s=mySales[i]; html+="<tr><td>"+s.date+"</td><td>"+s.name+"</td><td>"+s.qty+"</td><td>₦"+s.price.toLocaleString()+"</td><td><b>₦"+s.total.toLocaleString()+"</b></td></tr>"; }
+  for(var i=0;i<mySales.length;i++){ var s=mySales[i]; html+="<tr><td>"+s.date+"</td><td>"+s.name+"</td><td>"+s.qty+"</td><td>₦"+s.price.toLocaleString()+"</td><td><b>₦"+s.total.toLocaleString()+"</b></td><td>₦"+(s.profit||s.total||0).toLocaleString()+"</td></tr>"; }
   document.getElementById('salesList').innerHTML=html;
 }
 function clearSales(){
@@ -291,6 +319,7 @@ function editQty(index){
   document.getElementById('editTitle').innerText="Edit "+item.name;
   document.getElementById('editQtyInput').value=item.qty;
   document.getElementById('editPriceInput').value=item.price||0;
+  var costs=getCosts(); document.getElementById('editCostInput').value=costs[currentShop.id+"_"+item.name.toLowerCase()]||item.cost||0;
   document.getElementById('editMsg').innerText="";
   document.getElementById('editModal').style.display='flex';
 }
@@ -300,10 +329,12 @@ function confirmEdit(){
   var item=all[editIndex];
   var nQty=parseFloat(document.getElementById('editQtyInput').value);
   var nPrice=parseFloat(document.getElementById('editPriceInput').value);
+  var nCost=parseFloat(document.getElementById('editCostInput').value)||0;
   if(isNaN(nQty) || isNaN(nPrice)){ document.getElementById('editMsg').innerText="Type Qty and Price"; return; }
+  var costs=getCosts(); costs[currentShop.id+"_"+item.name.toLowerCase()]=nCost; saveCosts(costs);
   document.getElementById('editMsg').innerText="⏳ Saving...";
   fetch(SUPABASE_URL+"/rest/v1/products?id=eq."+item.id,{method:"PATCH",headers:HEADERS,body:JSON.stringify({quantity:nQty,price:nPrice})})
-  .then(function(){ closeEdit(); alert("Saved! "+item.name+" now Qty "+nQty+", Price ₦"+nPrice.toLocaleString()); load(); })
+  .then(function(){ closeEdit(); alert("Saved! "+item.name+" Qty "+nQty+", Sell ₦"+nPrice.toLocaleString()+", Cost ₦"+nCost.toLocaleString()); load(); })
   .catch(function(e){ document.getElementById('editMsg').innerText="Error: "+e.message; });
 }
 function deleteProduct(index){
@@ -318,7 +349,8 @@ function load(){
   fetch(url,{headers:HEADERS})
   .then(function(r){ if(!r.ok) throw new Error("Supabase "+r.status+" - Check RLS Policies"); return r.json(); })
   .then(function(data){
-    all=data.map(function(x){return {id:x.id,name:x.name,qty:Number(x.quantity)||0,price:Number(x.price)||0,category:x.category||"General",reorder:10,shop:x.shop_id||"Shop"}});
+    var costs=getCosts();
+    all=data.map(function(x){ var c=costs[(currentShop?currentShop.id:"")+"_"+(x.name||"").toLowerCase()]||0; return {id:x.id,name:x.name,qty:Number(x.quantity)||0,price:Number(x.price)||0,cost:c,category:x.category||"General",reorder:10,shop:x.shop_id||"Shop"}});
     render();
     document.getElementById('status').innerText="Loaded: "+all.length+" items from Supabase ✅";
   }).catch(function(e){ document.getElementById('status').innerText="Error: "+e.message; });
@@ -328,12 +360,17 @@ function render(){
   var list=all.filter(function(x){return x.name.toLowerCase().indexOf(q)>-1 || (x.category||"").toLowerCase().indexOf(q)>-1});
   document.getElementById('tItems').innerText=list.length;
   document.getElementById('tQty').innerText=list.reduce(function(a,b){return a+b.qty},0);
-  document.getElementById('tLow').innerText=list.filter(function(x){return x.qty<=x.reorder}).length;
+  var lowList=list.filter(function(x){return x.qty<=x.reorder});
+  document.getElementById('tLow').innerText=lowList.length;
   document.getElementById('tOk').innerText=list.filter(function(x){return x.qty>x.reorder}).length;
   document.getElementById('totalMoney').innerText="₦"+list.reduce(function(a,b){return a+(b.qty*b.price)},0).toLocaleString();
+  if(lowList.length>0){
+    document.getElementById('lowAlert').style.display='block';
+    document.getElementById('lowAlertText').innerText=lowList.map(function(x){return x.name+" ("+x.qty+" left, reorder at "+x.reorder+")"}).join(" • ");
+  } else { document.getElementById('lowAlert').style.display='none'; }
   var html="";
-  for(var i=0;i<all.length;i++){ var x=all[i]; if(q && x.name.toLowerCase().indexOf(q)===-1 && (x.category||"").toLowerCase().indexOf(q)===-1) continue; html+="<tr><td>"+x.name+"</td><td>"+x.qty+"</td><td>₦"+x.price.toLocaleString()+"</td><td>"+x.category+"</td><td><span class=\"badge "+(x.qty<=x.reorder?'low':'ok')+"\">"+(x.qty<=x.reorder?'LOW - REORDER':'OK')+"</span></td><td><button class=\"smallBtn\" onclick=\"changeQty("+i+",-1)\">-</button><button class=\"smallBtn\" onclick=\"changeQty("+i+",1)\">+</button><button class=\"smallBtn\" style=\"background:#1e8449\" onclick=\"sellProduct("+i+")\">Sell</button><button class=\"smallBtn\" onclick=\"editQty("+i+")\">Edit</button><button class=\"smallBtn\" style=\"background:#c0392b\" onclick=\"deleteProduct("+i+")\">Delete</button></td></tr>"; }
-  document.getElementById('list').innerHTML=html||'<tr><td colspan="6">No items</td></tr>';
+  for(var i=0;i<all.length;i++){ var x=all[i]; if(q && x.name.toLowerCase().indexOf(q)===-1 && (x.category||"").toLowerCase().indexOf(q)===-1) continue; html+="<tr><td>"+x.name+"</td><td>"+x.qty+"</td><td>₦"+x.price.toLocaleString()+"</td><td>₦"+(x.cost||0).toLocaleString()+"</td><td>"+x.category+"</td><td><span class=\"badge "+(x.qty<=x.reorder?'low':'ok')+"\">"+(x.qty<=x.reorder?'LOW - REORDER':'OK')+"</span></td><td><button class=\"smallBtn\" onclick=\"changeQty("+i+",-1)\">-</button><button class=\"smallBtn\" onclick=\"changeQty("+i+",1)\">+</button><button class=\"smallBtn\" style=\"background:#1e8449\" onclick=\"sellProduct("+i+")\">Sell</button><button class=\"smallBtn\" onclick=\"editQty("+i+")\">Edit</button><button class=\"smallBtn\" style=\"background:#c0392b\" onclick=\"deleteProduct("+i+")\">Delete</button></td></tr>"; }
+  document.getElementById('list').innerHTML=html||'<tr><td colspan="7">No items</td></tr>';
 }
 function filter(){ render(); }
 var savedShop=sessionStorage.getItem('sp_shop'); if(savedShop){ try{ currentShop=JSON.parse(savedShop); showDash(); }catch(e){} }
