@@ -108,7 +108,8 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <button onclick="addPurchase()" style="width:100%;background:#2980b9">Record Purchase ✅</button>
 <p id="purMsg" class="okmsg"></p>
 <h3 style="margin-top:15px">🧾 Purchase History</h3>
-<table><thead><tr><th>Date</th><th>Supplier</th><th>Product</th><th>Qty</th><th>Cost</th><th>Total Spent</th></tr></thead><tbody id="purList"></tbody></table>
+<button onclick="clearPurchases()" style="background:#c0392b">Clear Purchase History</button>
+<table style="margin-top:10px"><thead><tr><th>Date</th><th>Supplier</th><th>Product</th><th>Qty</th><th>Cost</th><th>Total Spent</th></tr></thead><tbody id="purList"></tbody></table>
 <p id="noPur" style="text-align:center;color:#888">No purchase yet</p>
 </div>
 
@@ -223,7 +224,6 @@ function getBarcodes(){ try{ return JSON.parse(localStorage.getItem('sp_barcodes
 function saveBarcodes(b){ localStorage.setItem('sp_barcodes',JSON.stringify(b)); }
 function makeBarcode(){ return "SP-"+Math.floor(100000+Math.random()*900000); }
 function getAllShops(){ var s=JSON.parse(localStorage.getItem('sp_new_shops')||'[]'); var filtered=s.filter(function(x){ return ["TEST001","TEST002","MUSA001"].indexOf(x.id)===-1; }); return SHOPS.concat(filtered); }
-// --- SUPPLIERS ---
 function getSuppliers(){ try{ return JSON.parse(localStorage.getItem('sp_suppliers')||'[]'); }catch(e){ return []; } }
 function saveSuppliers(s){ localStorage.setItem('sp_suppliers',JSON.stringify(s)); }
 function addSupplier(){
@@ -251,7 +251,6 @@ function deleteSupplier(idx){
   var sups=getSuppliers(); if(!confirm("Delete "+sups[idx].name+"?")) return;
   sups.splice(idx,1); saveSuppliers(sups); renderSuppliers(); renderPurchaseDropdowns();
 }
-// --- PURCHASES ---
 function getPurchases(){ try{ return JSON.parse(localStorage.getItem('sp_purchases')||'[]'); }catch(e){ return []; } }
 function savePurchases(p){ localStorage.setItem('sp_purchases',JSON.stringify(p)); }
 function renderPurchaseDropdowns(){
@@ -293,6 +292,13 @@ function renderPurchases(){
   var html="";
   for(var i=0;i<mine.length;i++){ var p=mine[i]; html+="<tr><td>"+p.date+"</td><td>"+p.supplier+"</td><td>"+p.product+"</td><td>"+p.qty+"</td><td>₦"+p.cost.toLocaleString()+"</td><td><b>₦"+p.total.toLocaleString()+"</b></td></tr>"; }
   document.getElementById('purList').innerHTML=html;
+}
+function clearPurchases(){
+  if(!confirm("Clear all purchase history? Stock no go change, only history go clear.")) return;
+  var purs=getPurchases();
+  if(currentShop && !currentShop.isAdmin){ purs=purs.filter(function(p){return p.shop!==currentShop.id}); } else { purs=[]; }
+  savePurchases(purs); renderPurchases();
+  document.getElementById('purMsg').innerText="✅ Purchase History Cleared";
 }
 function showSignup(){ document.getElementById('loginPage').style.display='none'; document.getElementById('signupPage').style.display='block'; }
 function showLogin(){ document.getElementById('signupPage').style.display='none'; document.getElementById('loginPage').style.display='block'; }
