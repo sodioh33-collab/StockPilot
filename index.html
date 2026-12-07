@@ -10,7 +10,7 @@
 .top{background:#0f2a4a;color:#fff;padding:15px}
 .top b{font-size:22px} .wrap{padding:15px}
 .loginBox{background:#fff;max-width:400px;margin:30px auto;padding:25px;border-radius:15px;text-align:center}
-input{width:100%;padding:12px;border-radius:10px;border:1px solid #ccc;margin:8px 0}
+input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #ccc;margin:8px 0}
 button{background:#0f2a4a;color:#fff;border:0;padding:12px;border-radius:10px;cursor:pointer}
 .smallBtn{padding:6px 10px;margin:2px;font-size:13px}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -22,8 +22,8 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 .err{color:red} .okmsg{color:green}
 .link{color:#0f2a4a;font-weight:bold;cursor:pointer;text-decoration:underline}
 .addBox{background:#fff;padding:15px;border-radius:12px;margin-bottom:15px}
-.addBox input{margin:5px 0}
-.flex{display:flex;gap:8px} .flex input{flex:1}
+.addBox input,.addBox select{margin:5px 0}
+.flex{display:flex;gap:8px} .flex input,.flex select{flex:1}
 .modal{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;z-index:99}
 .modalBox{background:#fff;width:90%;max-width:380px;padding:20px;border-radius:15px;text-align:center;max-height:90vh;overflow:auto}
 .receipt{border:2px dashed #333;padding:15px;text-align:left;font-family:monospace}
@@ -81,6 +81,37 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <button onclick="addProduct()" style="width:100%">Add Product</button>
 <p id="addMsg" class="okmsg"></p>
 </div>
+
+<div class="addBox">
+<b>🚚 Add Supplier</b>
+<input id="supName" placeholder="Supplier Name - e.g Alhaji Musa">
+<div class="flex">
+<input id="supPhone" placeholder="Phone - e.g 0803...">
+<input id="supItem" placeholder="Wetin e dey supply - e.g Milk, Indomie">
+</div>
+<button onclick="addSupplier()" style="width:100%;background:#6c3483">Add Supplier</button>
+<p id="supMsg" class="okmsg"></p>
+<h3 style="margin-top:15px">📋 My Suppliers</h3>
+<table><thead><tr><th>Name</th><th>Phone</th><th>Supplies</th><th>Action</th></tr></thead><tbody id="supList"></tbody></table>
+<p id="noSup" style="text-align:center;color:#888">No supplier yet</p>
+</div>
+
+<div class="addBox">
+<b>🛒 Purchase / Restock From Supplier</b>
+<p style="font-size:13px;color:#555">Buy stock, e go increase your qty automatically</p>
+<select id="purSupplier"><option value="">Choose Supplier...</option></select>
+<select id="purProduct"><option value="">Choose Product...</option></select>
+<div class="flex">
+<input id="purQty" type="number" placeholder="Qty you buy - e.g 20">
+<input id="purCost" type="number" placeholder="Cost per one - e.g 400">
+</div>
+<button onclick="addPurchase()" style="width:100%;background:#2980b9">Record Purchase ✅</button>
+<p id="purMsg" class="okmsg"></p>
+<h3 style="margin-top:15px">🧾 Purchase History</h3>
+<table><thead><tr><th>Date</th><th>Supplier</th><th>Product</th><th>Qty</th><th>Cost</th><th>Total Spent</th></tr></thead><tbody id="purList"></tbody></table>
+<p id="noPur" style="text-align:center;color:#888">No purchase yet</p>
+</div>
+
 <div class="cards">
 <div class="card" style="background:#0f2a4a;color:#fff"><small>Total Products Value</small><h2 id="totalMoney">₦0</h2></div>
 <div class="card" style="background:#1e8449;color:#fff"><small>Total Products</small><h2 id="tItems">-</h2></div>
@@ -192,6 +223,77 @@ function getBarcodes(){ try{ return JSON.parse(localStorage.getItem('sp_barcodes
 function saveBarcodes(b){ localStorage.setItem('sp_barcodes',JSON.stringify(b)); }
 function makeBarcode(){ return "SP-"+Math.floor(100000+Math.random()*900000); }
 function getAllShops(){ var s=JSON.parse(localStorage.getItem('sp_new_shops')||'[]'); var filtered=s.filter(function(x){ return ["TEST001","TEST002","MUSA001"].indexOf(x.id)===-1; }); return SHOPS.concat(filtered); }
+// --- SUPPLIERS ---
+function getSuppliers(){ try{ return JSON.parse(localStorage.getItem('sp_suppliers')||'[]'); }catch(e){ return []; } }
+function saveSuppliers(s){ localStorage.setItem('sp_suppliers',JSON.stringify(s)); }
+function addSupplier(){
+  var n=document.getElementById('supName').value.trim();
+  var ph=document.getElementById('supPhone').value.trim();
+  var it=document.getElementById('supItem').value.trim();
+  if(!n){ document.getElementById('supMsg').innerText="❌ Type Supplier Name first"; return; }
+  var sups=getSuppliers();
+  sups.push({shop:currentShop?currentShop.id:"STEVE123",name:n,phone:ph,item:it,date:new Date().toLocaleString()});
+  saveSuppliers(sups);
+  document.getElementById('supMsg').innerText="✅ Supplier Added: "+n;
+  document.getElementById('supName').value=""; document.getElementById('supPhone').value=""; document.getElementById('supItem').value="";
+  renderSuppliers(); renderPurchaseDropdowns();
+}
+function renderSuppliers(){
+  var sups=getSuppliers();
+  var mine = currentShop && !currentShop.isAdmin ? sups.filter(function(s){return s.shop===currentShop.id}) : sups;
+  if(mine.length===0){ document.getElementById('supList').innerHTML=""; document.getElementById('noSup').style.display='block'; return; }
+  document.getElementById('noSup').style.display='none';
+  var html="";
+  for(var i=0;i<sups.length;i++){ var s=sups[i]; if(currentShop && !currentShop.isAdmin && s.shop!==currentShop.id) continue; html+="<tr><td>"+s.name+"</td><td>"+(s.phone||"-")+"</td><td>"+(s.item||"-")+"</td><td><button class='smallBtn' style='background:#c0392b' onclick='deleteSupplier("+i+")'>Delete</button></td></tr>"; }
+  document.getElementById('supList').innerHTML=html;
+}
+function deleteSupplier(idx){
+  var sups=getSuppliers(); if(!confirm("Delete "+sups[idx].name+"?")) return;
+  sups.splice(idx,1); saveSuppliers(sups); renderSuppliers(); renderPurchaseDropdowns();
+}
+// --- PURCHASES ---
+function getPurchases(){ try{ return JSON.parse(localStorage.getItem('sp_purchases')||'[]'); }catch(e){ return []; } }
+function savePurchases(p){ localStorage.setItem('sp_purchases',JSON.stringify(p)); }
+function renderPurchaseDropdowns(){
+  var sups=getSuppliers(); var supSel=document.getElementById('purSupplier');
+  supSel.innerHTML='<option value="">Choose Supplier...</option>'+sups.map(function(s,i){ return '<option value="'+i+'">'+s.name+'</option>'; }).join('');
+  var prodSel=document.getElementById('purProduct');
+  prodSel.innerHTML='<option value="">Choose Product...</option>'+all.map(function(p,i){ return '<option value="'+i+'">'+p.name+' (You get '+p.qty+')</option>'; }).join('');
+}
+function addPurchase(){
+  var supIdx=document.getElementById('purSupplier').value;
+  var prodIdx=document.getElementById('purProduct').value;
+  var q=parseFloat(document.getElementById('purQty').value)||0;
+  var c=parseFloat(document.getElementById('purCost').value)||0;
+  if(supIdx===""||prodIdx===""){ document.getElementById('purMsg').innerText="❌ Choose Supplier and Product first"; return; }
+  if(q<=0){ document.getElementById('purMsg').innerText="❌ Type Qty you buy"; return; }
+  if(c<=0){ document.getElementById('purMsg').innerText="❌ Type Cost per one"; return; }
+  var sup=getSuppliers()[parseInt(supIdx)];
+  var prod=all[parseInt(prodIdx)];
+  var total=q*c;
+  document.getElementById('purMsg').innerText="⏳ Recording Purchase...";
+  var newQty=prod.qty+q;
+  fetch(SUPABASE_URL+"/rest/v1/products?id=eq."+prod.id,{method:"PATCH",headers:HEADERS,body:JSON.stringify({quantity:newQty})})
+  .then(function(){
+    var costs=getCosts(); costs[currentShop.id+"_"+prod.name.toLowerCase()]=c; saveCosts(costs);
+    var purs=getPurchases();
+    purs.unshift({shop:currentShop.id,supplier:sup.name,product:prod.name,qty:q,cost:c,total:total,date:new Date().toLocaleString()});
+    savePurchases(purs);
+    document.getElementById('purMsg').innerText="✅ Purchase Recorded! "+prod.name+" now "+newQty+" (+"+q+") - Spent ₦"+total.toLocaleString();
+    document.getElementById('purQty').value=""; document.getElementById('purCost').value="";
+    renderPurchases(); load();
+  })
+  .catch(function(e){ document.getElementById('purMsg').innerText="❌ "+e.message; });
+}
+function renderPurchases(){
+  var purs=getPurchases();
+  var mine = currentShop && !currentShop.isAdmin ? purs.filter(function(p){return p.shop===currentShop.id}) : purs;
+  if(mine.length===0){ document.getElementById('purList').innerHTML=""; document.getElementById('noPur').style.display='block'; return; }
+  document.getElementById('noPur').style.display='none';
+  var html="";
+  for(var i=0;i<mine.length;i++){ var p=mine[i]; html+="<tr><td>"+p.date+"</td><td>"+p.supplier+"</td><td>"+p.product+"</td><td>"+p.qty+"</td><td>₦"+p.cost.toLocaleString()+"</td><td><b>₦"+p.total.toLocaleString()+"</b></td></tr>"; }
+  document.getElementById('purList').innerHTML=html;
+}
 function showSignup(){ document.getElementById('loginPage').style.display='none'; document.getElementById('signupPage').style.display='block'; }
 function showLogin(){ document.getElementById('signupPage').style.display='none'; document.getElementById('loginPage').style.display='block'; }
 function doSignup(){
@@ -229,7 +331,7 @@ function showDash(){
     var pending=getAllShops().filter(function(x){return x.status==="Pending"});
     document.getElementById('pendingBox').innerHTML = pending.length ? "<hr><b>⏳ Pending Approvals</b><br>"+pending.map(function(r){return r.name+" ("+r.id+") <button onclick=\"approveShop('"+r.id+"')\" style=\"padding:5px 10px\">Approve</button><br>"}).join('') : "<p>No pending shops</p>";
   }
-  load(); renderSales();
+  load(); renderSales(); renderSuppliers(); renderPurchases();
 }
 function approveShop(id){ var savedShops=JSON.parse(localStorage.getItem('sp_new_shops')||'[]'); var f=null; for(var i=0;i<savedShops.length;i++){ if(savedShops[i].id===id) f=savedShops[i]; } if(f){ f.status="Active"; localStorage.setItem('sp_new_shops',JSON.stringify(savedShops)); alert(id+" Approved!"); showDash(); } }
 function logout(){ sessionStorage.removeItem('sp_shop'); location.reload(); }
@@ -402,7 +504,7 @@ function load(){
   .then(function(data){
     var costs=getCosts(); var bars=getBarcodes();
     all=data.map(function(x){ var c=costs[(currentShop?currentShop.id:"")+"_"+(x.name||"").toLowerCase()]||0; var b=bars[(currentShop?currentShop.id:"")+"_"+x.id]||bars[(currentShop?currentShop.id:"")+"_"+(x.name||"").toLowerCase()]||"SP-"+String(x.id).substring(0,6).toUpperCase(); return {id:x.id,name:x.name,qty:Number(x.quantity)||0,price:Number(x.price)||0,cost:c,barcode:b,category:x.category||"General",reorder:10,shop:x.shop_id||"Shop"}});
-    render();
+    render(); renderPurchaseDropdowns();
     document.getElementById('status').innerText="Loaded: "+all.length+" items from Supabase ✅";
   }).catch(function(e){ document.getElementById('status').innerText="Error: "+e.message; });
 }
