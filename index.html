@@ -84,12 +84,14 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 </div>
 </div>
 
-<!-- SELL POPUP - THIS FIXES THE CLICK -->
+<!-- SELL POPUP WITH PRICE -->
 <div id="sellModal" class="modal">
 <div class="modalBox">
 <h3 id="sellTitle">Sell Product</h3>
+<p id="sellPriceText" style="font-weight:bold;color:#1e8449;font-size:17px">Price: ₦0 each</p>
 <p>How many you sell?</p>
-<input id="sellQtyInput" type="number" value="1" min="1">
+<input id="sellQtyInput" type="number" value="1" min="1" oninput="updateSellTotal()">
+<p id="sellTotalText" style="font-weight:bold;font-size:19px">Total: ₦0</p>
 <button onclick="confirmSell()" style="width:100%;background:#1e8449">Confirm Sell ✅</button>
 <button onclick="closeSell()" style="width:100%;background:#ccc;color:#000;margin-top:8px">Cancel</button>
 <p id="sellMsg" class="err"></p>
@@ -166,14 +168,21 @@ function changeQty(index,delta){
   var newQty=Math.max(0,(item.qty||0)+delta);
   fetch(SUPABASE_URL+"/rest/v1/products?id=eq."+item.id,{method:"PATCH",headers:HEADERS,body:JSON.stringify({quantity:newQty})}).then(function(){ load(); });
 }
-// FIXED SELL - USES INDEX, NOT UUID STRING
 function sellProduct(index){
   sellIndex=index;
   var item=all[index];
   document.getElementById('sellTitle').innerText="Sell "+item.name+" (You get "+item.qty+")";
+  document.getElementById('sellPriceText').innerText="Price: ₦"+item.price.toLocaleString()+" each";
   document.getElementById('sellQtyInput').value=1;
   document.getElementById('sellMsg').innerText="";
   document.getElementById('sellModal').style.display='flex';
+  updateSellTotal();
+}
+function updateSellTotal(){
+  if(sellIndex<0) return;
+  var item=all[sellIndex];
+  var q=parseFloat(document.getElementById('sellQtyInput').value)||0;
+  document.getElementById('sellTotalText').innerText="Total: ₦"+(q*item.price).toLocaleString();
 }
 function closeSell(){ document.getElementById('sellModal').style.display='none'; sellIndex=-1; }
 function confirmSell(){
@@ -184,7 +193,7 @@ function confirmSell(){
   if(sellQty>item.qty){ document.getElementById('sellMsg').innerText="No enough stock! You get only "+item.qty; return; }
   document.getElementById('sellMsg').innerText="⏳ Selling...";
   fetch(SUPABASE_URL+"/rest/v1/products?id=eq."+item.id,{method:"PATCH",headers:HEADERS,body:JSON.stringify({quantity:item.qty-sellQty})})
-  .then(function(){ closeSell(); alert("Sold! "+sellQty+" "+item.name+" sold. Stock don reduce."); load(); })
+  .then(function(){ closeSell(); alert("Sold! "+sellQty+" "+item.name+" for ₦"+(sellQty*item.price).toLocaleString()+". Stock don reduce."); load(); })
   .catch(function(e){ document.getElementById('sellMsg').innerText="Error: "+e.message; });
 }
 function editQty(index){
