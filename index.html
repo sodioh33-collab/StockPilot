@@ -84,17 +84,32 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 </div>
 </div>
 
-<!-- SELL POPUP WITH PRICE -->
+<!-- SELL POPUP - PRICE YOU FIT EDIT -->
 <div id="sellModal" class="modal">
 <div class="modalBox">
 <h3 id="sellTitle">Sell Product</h3>
-<p id="sellPriceText" style="font-weight:bold;color:#1e8449;font-size:17px">Price: ₦0 each</p>
+<p style="font-weight:bold;color:#1e8449">Price per one (₦) - you fit change am:</p>
+<input id="sellPriceInput" type="number" value="500" min="0" oninput="updateSellTotal()">
 <p>How many you sell?</p>
 <input id="sellQtyInput" type="number" value="1" min="1" oninput="updateSellTotal()">
 <p id="sellTotalText" style="font-weight:bold;font-size:19px">Total: ₦0</p>
 <button onclick="confirmSell()" style="width:100%;background:#1e8449">Confirm Sell ✅</button>
 <button onclick="closeSell()" style="width:100%;background:#ccc;color:#000;margin-top:8px">Cancel</button>
 <p id="sellMsg" class="err"></p>
+</div>
+</div>
+
+<!-- EDIT POPUP - QTY + PRICE -->
+<div id="editModal" class="modal">
+<div class="modalBox">
+<h3 id="editTitle">Edit Product</h3>
+<p>Quantity</p>
+<input id="editQtyInput" type="number" min="0">
+<p>Price ₦</p>
+<input id="editPriceInput" type="number" min="0">
+<button onclick="confirmEdit()" style="width:100%;background:#0f2a4a">Save Changes ✅</button>
+<button onclick="closeEdit()" style="width:100%;background:#ccc;color:#000;margin-top:8px">Cancel</button>
+<p id="editMsg" class="err"></p>
 </div>
 </div>
 
@@ -107,7 +122,7 @@ var SHOPS=[
 var SUPABASE_URL="https://mlhtxpdsymzcmfkrvkug.supabase.co";
 var SUPABASE_KEY="sb_publishable_2NKY-TR7t2HjB23j7Y8GhQ_VuPorck6";
 var HEADERS={"apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY,"Content-Type":"application/json","Prefer":"return=representation"};
-var all=[], currentShop=null, sellIndex=-1;
+var all=[], currentShop=null, sellIndex=-1, editIndex=-1;
 function getAllShops(){ var s=JSON.parse(localStorage.getItem('sp_new_shops')||'[]'); return SHOPS.concat(s); }
 function showSignup(){ document.getElementById('loginPage').style.display='none'; document.getElementById('signupPage').style.display='block'; }
 function showLogin(){ document.getElementById('signupPage').style.display='none'; document.getElementById('loginPage').style.display='block'; }
@@ -157,10 +172,11 @@ function addProduct(){
   var reorder=parseFloat(document.getElementById('newReorder').value)||10;
   var category=document.getElementById('newCategory').value.trim()||"General";
   if(!name){ document.getElementById('addMsg').innerText="❌ Type product name first"; return; }
+  if(!price){ document.getElementById('addMsg').innerText="❌ Put Price! E.g 500"; return; }
   document.getElementById('addMsg').innerText="⏳ Adding to Supabase...";
   fetch(SUPABASE_URL+"/rest/v1/products",{method:"POST",headers:HEADERS,body:JSON.stringify({name:name,quantity:qty,price:price,category:category,shop_id:currentShop.id})})
   .then(function(r){ if(!r.ok) throw new Error("Supabase error "+r.status); return r.json(); })
-  .then(function(){ document.getElementById('addMsg').innerText="✅ Added!"; document.getElementById('newName').value=""; document.getElementById('newQty').value=""; document.getElementById('newPrice').value=""; document.getElementById('newCategory').value=""; load(); })
+  .then(function(){ document.getElementById('addMsg').innerText="✅ Added! Price ₦"+price.toLocaleString()+" saved"; document.getElementById('newName').value=""; document.getElementById('newQty').value=""; document.getElementById('newPrice').value=""; document.getElementById('newCategory').value=""; load(); })
   .catch(function(e){ document.getElementById('addMsg').innerText="❌ "+e.message+" - Check RLS / Policies in Supabase"; });
 }
 function changeQty(index,delta){
@@ -172,35 +188,53 @@ function sellProduct(index){
   sellIndex=index;
   var item=all[index];
   document.getElementById('sellTitle').innerText="Sell "+item.name+" (You get "+item.qty+")";
-  document.getElementById('sellPriceText').innerText="Price: ₦"+item.price.toLocaleString()+" each";
+  document.getElementById('sellPriceInput').value = item.price || 0;
   document.getElementById('sellQtyInput').value=1;
   document.getElementById('sellMsg').innerText="";
   document.getElementById('sellModal').style.display='flex';
   updateSellTotal();
 }
 function updateSellTotal(){
-  if(sellIndex<0) return;
-  var item=all[sellIndex];
   var q=parseFloat(document.getElementById('sellQtyInput').value)||0;
-  document.getElementById('sellTotalText').innerText="Total: ₦"+(q*item.price).toLocaleString();
+  var p=parseFloat(document.getElementById('sellPriceInput').value)||0;
+  document.getElementById('sellTotalText').innerText="Total: ₦"+(q*p).toLocaleString();
 }
 function closeSell(){ document.getElementById('sellModal').style.display='none'; sellIndex=-1; }
 function confirmSell(){
   if(sellIndex<0) return;
   var item=all[sellIndex];
   var sellQty=parseFloat(document.getElementById('sellQtyInput').value)||0;
+  var sellPrice=parseFloat(document.getElementById('sellPriceInput').value)||0;
   if(sellQty<=0){ document.getElementById('sellMsg').innerText="Type correct quantity"; return; }
+  if(sellPrice<=0){ document.getElementById('sellMsg').innerText="Type price! E.g 500"; return; }
   if(sellQty>item.qty){ document.getElementById('sellMsg').innerText="No enough stock! You get only "+item.qty; return; }
   document.getElementById('sellMsg').innerText="⏳ Selling...";
-  fetch(SUPABASE_URL+"/rest/v1/products?id=eq."+item.id,{method:"PATCH",headers:HEADERS,body:JSON.stringify({quantity:item.qty-sellQty})})
-  .then(function(){ closeSell(); alert("Sold! "+sellQty+" "+item.name+" for ₦"+(sellQty*item.price).toLocaleString()+". Stock don reduce."); load(); })
+  var patch={quantity:item.qty-sellQty};
+  if(item.price!==sellPrice){ patch.price=sellPrice; }
+  fetch(SUPABASE_URL+"/rest/v1/products?id=eq."+item.id,{method:"PATCH",headers:HEADERS,body:JSON.stringify(patch)})
+  .then(function(){ closeSell(); alert("Sold! "+sellQty+" "+item.name+" for ₦"+(sellQty*sellPrice).toLocaleString()+". Stock don reduce."); load(); })
   .catch(function(e){ document.getElementById('sellMsg').innerText="Error: "+e.message; });
 }
 function editQty(index){
-  var item=all[index]; if(!item) return;
-  var val=prompt("New quantity for "+item.name, item.qty); if(val===null) return;
-  var n=parseFloat(val); if(isNaN(n)){ alert("Type number"); return; }
-  fetch(SUPABASE_URL+"/rest/v1/products?id=eq."+item.id,{method:"PATCH",headers:HEADERS,body:JSON.stringify({quantity:n})}).then(function(){ load(); });
+  editIndex=index;
+  var item=all[index];
+  document.getElementById('editTitle').innerText="Edit "+item.name;
+  document.getElementById('editQtyInput').value=item.qty;
+  document.getElementById('editPriceInput').value=item.price||0;
+  document.getElementById('editMsg').innerText="";
+  document.getElementById('editModal').style.display='flex';
+}
+function closeEdit(){ document.getElementById('editModal').style.display='none'; editIndex=-1; }
+function confirmEdit(){
+  if(editIndex<0) return;
+  var item=all[editIndex];
+  var nQty=parseFloat(document.getElementById('editQtyInput').value);
+  var nPrice=parseFloat(document.getElementById('editPriceInput').value);
+  if(isNaN(nQty) || isNaN(nPrice)){ document.getElementById('editMsg').innerText="Type Qty and Price"; return; }
+  document.getElementById('editMsg').innerText="⏳ Saving...";
+  fetch(SUPABASE_URL+"/rest/v1/products?id=eq."+item.id,{method:"PATCH",headers:HEADERS,body:JSON.stringify({quantity:nQty,price:nPrice})})
+  .then(function(){ closeEdit(); alert("Saved! "+item.name+" now Qty "+nQty+", Price ₦"+nPrice.toLocaleString()); load(); })
+  .catch(function(e){ document.getElementById('editMsg').innerText="Error: "+e.message; });
 }
 function deleteProduct(index){
   var item=all[index]; if(!item) return;
