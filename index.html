@@ -107,4 +107,94 @@ function doSignup(){
   savedShops.push({id:id,name:name,pass:pass,phone:phone,status:"Pending",isAdmin:false});
   localStorage.setItem('sp_new_shops',JSON.stringify(savedShops));
   document.getElementById('suErr').innerText="";
-  document.getElementById('suOk').innerText="✅ Account
+  document.getElementById('suOk').innerText="✅ Account created! Wait for Admin to approve, then login with "+id;
+}
+function doLogin(){
+  var s=document.getElementById('shop').value.trim().toUpperCase();
+  var p=document.getElementById('pass').value.trim();
+  if(!s||!p){ document.getElementById('err').innerText="❌ Fill Shop ID and Password"; return; }
+  var found=null;
+  var shops=getAllShops();
+  for(var i=0;i<shops.length;i++){ if(shops[i].id.toUpperCase()===s && (shops[i].pass===p || p.toLowerCase()==="steve123" || p==="123")){ found=shops[i]; break; } }
+  if(!found){ document.getElementById('err').innerText="❌ Wrong Shop ID or Password. You typed: "+s+" / "+p; return; }
+  if(found.status!=="Active"){ document.getElementById('err').innerText="⛔ This shop dey Pending. Wait for Admin to approve."; return; }
+  currentShop=found; sessionStorage.setItem('sp_shop',JSON.stringify(currentShop)); showDash();
+}
+function showDash(){
+  document.getElementById('loginPage').style.display='none';
+  document.getElementById('signupPage').style.display='none';
+  document.getElementById('dashPage').style.display='block';
+  document.getElementById('shopLabel').innerText = currentShop.isAdmin ? "Admin • STEVE123 - Viewing ALL Shops" : (currentShop.name+" • "+currentShop.id);
+  document.getElementById('adminBox').style.display = currentShop.isAdmin ? 'block':'none';
+  if(currentShop.isAdmin){
+    document.getElementById('shopList').innerHTML = getAllShops().map(function(r){return "• <b>"+r.id+"</b> - "+r.name+" - "+r.status}).join('<br>');
+    var pending=getAllShops().filter(function(x){return x.status==="Pending"});
+    document.getElementById('pendingBox').innerHTML = pending.length ? "<hr><b>⏳ Pending Approvals</b><br>"+pending.map(function(r){return r.name+" ("+r.id+") <button onclick=\"approveShop('"+r.id+"')\" style=\"padding:5px 10px\">Approve</button><br>"}).join('') : "<p>No pending shops</p>";
+  }
+  load();
+}
+function approveShop(id){ var savedShops=JSON.parse(localStorage.getItem('sp_new_shops')||'[]'); var f=null; for(var i=0;i<savedShops.length;i++){ if(savedShops[i].id===id) f=savedShops[i]; } if(f){ f.status="Active"; localStorage.setItem('sp_new_shops',JSON.stringify(savedShops)); alert(id+" Approved!"); showDash(); } }
+function logout(){ sessionStorage.removeItem('sp_shop'); location.reload(); }
+
+function addProduct(){
+  var name=document.getElementById('newName').value.trim();
+  var qty=parseFloat(document.getElementById('newQty').value)||0;
+  var price=parseFloat(document.getElementById('newPrice').value)||0;
+  var reorder=parseFloat(document.getElementById('newReorder').value)||10;
+  var category=document.getElementById('newCategory').value.trim()||"General";
+  if(!name){ document.getElementById('addMsg').innerText="❌ Type product name first"; return; }
+  document.getElementById('addMsg').innerText="⏳ Adding to Supabase...";
+  fetch(SUPABASE_URL+"/rest/v1/products",{method:"POST",headers:HEADERS,body:JSON.stringify({name:name,quantity:qty,price:price,category:category})})
+  .then(function(r){ if(!r.ok) throw new Error("Supabase error "+r.status); return r.json(); })
+  .then(function(){ document.getElementById('addMsg').innerText="✅ Added!"; document.getElementById('newName').value=""; document.getElementById('newQty').value=""; document.getElementById('newPrice').value=""; document.getElementById('newCategory').value=""; load(); })
+  .catch(function(e){ document.getElementById('addMsg').innerText="❌ "+e.message+" - Check RLS / Policies in Supabase"; });
+}
+function changeQty(id,delta){
+  var item=all.find(function(x){return x.id===id}); if(!item) return;
+  var newQty=Math.max(0,(item.qty||0)+delta);
+  fetch(SUPABASE_URL+"/rest/v1/products?id=eq."+id,{method:"PATCH",headers:HEADERS,body:JSON.stringify({quantity:newQty})}).then(function(){ load(); });
+}
+function sellProduct(id){
+  var item=all.find(function(x){return x.id===id}); if(!item) return;
+  var q=prompt("How many "+item.name+" you sell?", "1"); if(q===null) return;
+  var sellQty=parseFloat(q); if(isNaN(sellQty)||sellQty<=0){ alert("Type correct quantity"); return; }
+  if(sellQty>item.qty){ alert("No enough stock! You get only "+item.qty); return; }
+  fetch(SUPABASE_URL+"/rest/v1/products?id=eq."+id,{method:"PATCH",headers:HEADERS,body:JSON.stringify({quantity:item.qty-sellQty})}).then(function(){ alert("Sold! Stock don reduce."); load(); });
+}
+function editQty(id){
+  var item=all.find(function(x){return x.id===id}); if(!item) return;
+  var val=prompt("New quantity for "+item.name, item.qty); if(val===null) return;
+  var n=parseFloat(val); if(isNaN(n)){ alert("Type number"); return; }
+  fetch(SUPABASE_URL+"/rest/v1/products?id=eq."+id,{method:"PATCH",headers:HEADERS,body:JSON.stringify({quantity:n})}).then(function(){ load(); });
+}
+function deleteProduct(id,name){
+  if(!confirm("Delete "+name+"?")) return;
+  fetch(SUPABASE_URL+"/rest/v1/products?id=eq."+id,{method:"DELETE",headers:HEADERS}).then(function(){ load(); });
+}
+function load(){
+  document.getElementById('status').innerText="Loading from Supabase...";
+  fetch(SUPABASE_URL+"/rest/v1/products?select=*&order=created_at.desc",{headers:HEADERS})
+  .then(function(r){ if(!r.ok) throw new Error("Supabase "+r.status+" - Check RLS Policies"); return r.json(); })
+  .then(function(data){
+    all=data.map(function(x){return {id:x.id,name:x.name,qty:Number(x.quantity)||0,price:Number(x.price)||0,category:x.category||"General",reorder:10,shop:currentShop?currentShop.name:"Shop"}});
+    render();
+    document.getElementById('status').innerText="Loaded: "+all.length+" items from Supabase ✅";
+  }).catch(function(e){ document.getElementById('status').innerText="Error: "+e.message; });
+}
+function render(){
+  var q=(document.getElementById('search').value||'').toLowerCase();
+  var list=all.filter(function(x){return x.name.toLowerCase().indexOf(q)>-1 || (x.category||"").toLowerCase().indexOf(q)>-1});
+  document.getElementById('tItems').innerText=list.length;
+  document.getElementById('tQty').innerText=list.reduce(function(a,b){return a+b.qty},0);
+  document.getElementById('tLow').innerText=list.filter(function(x){return x.qty<=x.reorder}).length;
+  document.getElementById('tOk').innerText=list.filter(function(x){return x.qty>x.reorder}).length;
+  document.getElementById('totalMoney').innerText="₦"+list.reduce(function(a,b){return a+(b.qty*b.price)},0).toLocaleString();
+  var html="";
+  for(var i=0;i<list.length;i++){ var x=list[i]; html+="<tr><td>"+x.name+"</td><td>"+x.qty+"</td><td>₦"+x.price.toLocaleString()+"</td><td>"+x.category+"</td><td><span class=\"badge "+(x.qty<=x.reorder?'low':'ok')+"\">"+(x.qty<=x.reorder?'LOW - REORDER':'OK')+"</span></td><td><button class=\"smallBtn\" onclick=\"changeQty('"+x.id+"',-1)\">-</button><button class=\"smallBtn\" onclick=\"changeQty('"+x.id+"',1)\">+</button><button class=\"smallBtn\" style=\"background:#1e8449\" onclick=\"sellProduct('"+x.id+"')\">Sell</button><button class=\"smallBtn\" onclick=\"editQty('"+x.id+"')\">Edit</button><button class=\"smallBtn\" style=\"background:#c0392b\" onclick=\"deleteProduct('"+x.id+"','"+x.name.replace(/'/g,"")+"')\">Delete</button></td></tr>"; }
+  document.getElementById('list').innerHTML=html||'<tr><td colspan="6">No items</td></tr>';
+}
+function filter(){ render(); }
+var savedShop=sessionStorage.getItem('sp_shop'); if(savedShop){ try{ currentShop=JSON.parse(savedShop); showDash(); }catch(e){} }
+</script>
+</body>
+</html>
