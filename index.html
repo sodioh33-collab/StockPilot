@@ -50,8 +50,8 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <div class="top"><b>📦 StockPilot - Create Account</b></div>
 <div class="wrap"><div class="loginBox">
 <h2>Create Your Shop Account</h2>
-<input id="suName" placeholder="Shop Name - e.g Musa Store">
-<input id="suId" placeholder="Choose Shop ID - e.g MUSA001" autocomplete="off">
+<input id="suName" placeholder="Shop Name - e.g Stevecollection">
+<input id="suId" placeholder="Choose Shop ID - e.g STEVE123" autocomplete="off">
 <input id="suPass" type="password" placeholder="Choose Password">
 <input id="suPhone" placeholder="Phone Number">
 <p id="suErr" class="err"></p>
@@ -179,8 +179,6 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <script>
 var SHOPS=[
   {id:"STEVE123", name:"Stevecollection", pass:"VICTory123@#$", status:"Active", isAdmin:true},
-  {id:"TEST001", name:"Test Shop", pass:"Test123", status:"Active", isAdmin:false},
-  {id:"MUSA001", name:"Musa Store", pass:"Musa123", status:"Active", isAdmin:false},
 ];
 var SUPABASE_URL="https://mlhtxpdsymzcmfkrvkug.supabase.co";
 var SUPABASE_KEY="sb_publishable_2NKY-TR7t2HjB23j7Y8GhQ_VuPorck6";
@@ -193,7 +191,7 @@ function saveCosts(c){ localStorage.setItem('sp_costs',JSON.stringify(c)); }
 function getBarcodes(){ try{ return JSON.parse(localStorage.getItem('sp_barcodes')||'{}'); }catch(e){ return {}; } }
 function saveBarcodes(b){ localStorage.setItem('sp_barcodes',JSON.stringify(b)); }
 function makeBarcode(){ return "SP-"+Math.floor(100000+Math.random()*900000); }
-function getAllShops(){ var s=JSON.parse(localStorage.getItem('sp_new_shops')||'[]'); return SHOPS.concat(s); }
+function getAllShops(){ var s=JSON.parse(localStorage.getItem('sp_new_shops')||'[]'); var filtered=s.filter(function(x){ return ["TEST001","TEST002","MUSA001"].indexOf(x.id)===-1; }); return SHOPS.concat(filtered); }
 function showSignup(){ document.getElementById('loginPage').style.display='none'; document.getElementById('signupPage').style.display='block'; }
 function showLogin(){ document.getElementById('signupPage').style.display='none'; document.getElementById('loginPage').style.display='block'; }
 function doSignup(){
