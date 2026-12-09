@@ -81,7 +81,6 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <button onclick="addProduct()" style="width:100%">Add Product</button>
 <p id="addMsg" class="okmsg"></p>
 </div>
-
 <div class="addBox">
 <b>🚚 Add Supplier</b>
 <input id="supName" placeholder="Supplier Name - e.g Alhaji Musa">
@@ -95,7 +94,6 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <table><thead><tr><th>Name</th><th>Phone</th><th>Supplies</th><th>Action</th></tr></thead><tbody id="supList"></tbody></table>
 <p id="noSup" style="text-align:center;color:#888">No supplier yet</p>
 </div>
-
 <div class="addBox">
 <b>🛒 Purchase / Restock From Supplier</b>
 <p style="font-size:13px;color:#555">Buy stock, e go increase your qty automatically</p>
@@ -112,7 +110,6 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <table style="margin-top:10px"><thead><tr><th>Date</th><th>Supplier</th><th>Product</th><th>Qty</th><th>Cost</th><th>Total Spent</th></tr></thead><tbody id="purList"></tbody></table>
 <p id="noPur" style="text-align:center;color:#888">No purchase yet</p>
 </div>
-
 <div class="cards">
 <div class="card" style="background:#0f2a4a;color:#fff"><small>Total Products Value</small><h2 id="totalMoney">₦0</h2></div>
 <div class="card" style="background:#1e8449;color:#fff"><small>Total Products</small><h2 id="tItems">-</h2></div>
@@ -133,17 +130,14 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <button onclick="load()" style="margin-top:10px">🔄 Refresh</button>
 <p id="status"></p>
 <table><thead><tr><th>Product</th><th>Barcode</th><th>Qty</th><th>Price</th><th>Cost</th><th>Category</th><th>Status</th><th>Action</th></tr></thead><tbody id="list"></tbody></table>
-
 <h3 style="margin-top:25px">📈 Daily Profit Report</h3>
 <table><thead><tr><th>Date</th><th>Sales</th><th>Revenue</th><th>Profit</th></tr></thead><tbody id="profitList"></tbody></table>
-
 <h3 style="margin-top:25px">🧾 Sales History</h3>
 <button onclick="clearSales()" style="background:#c0392b">Clear History</button>
 <table style="margin-top:10px"><thead><tr><th>Date / Time</th><th>Customer</th><th>Product</th><th>Qty</th><th>Price</th><th>Total</th><th>Profit</th></tr></thead><tbody id="salesList"></tbody></table>
 <p id="noSales" style="text-align:center;color:#888">No sales yet</p>
 </div>
 </div>
-
 <div id="sellModal" class="modal">
 <div class="modalBox">
 <h3 id="sellTitle">Sell Product</h3>
@@ -159,7 +153,6 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <p id="sellMsg" class="err"></p>
 </div>
 </div>
-
 <div id="editModal" class="modal">
 <div class="modalBox">
 <h3 id="editTitle">Edit Product</h3>
@@ -176,7 +169,6 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <p id="editMsg" class="err"></p>
 </div>
 </div>
-
 <div id="barcodeModal" class="modal">
 <div class="modalBox">
 <h3 id="barcodeTitle">Barcode</h3>
@@ -185,7 +177,6 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <button onclick="closeBarcode()" style="width:100%;background:#0f2a4a">Close</button>
 </div>
 </div>
-
 <div id="receiptModal" class="modal">
 <div class="modalBox">
 <div class="receipt" id="receiptBox">
@@ -207,11 +198,8 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <button onclick="closeReceipt()" style="width:100%;background:#1e8449;margin-top:8px">Done ✅</button>
 </div>
 </div>
-
 <script>
-var SHOPS=[
-  {id:"STEVE123", name:"Stevecollection", pass:"VICTory123@#$", status:"Active", isAdmin:true},
-];
+var SHOPS=[{id:"STEVE123", name:"Stevecollection", pass:"VICTory123@#$", status:"Active", isAdmin:true}];
 var SUPABASE_URL="https://mlhtxpdsymzcmfkrvkug.supabase.co";
 var SUPABASE_KEY="sb_publishable_2NKY-TR7t2HjB23j7Y8GhQ_VuPorck6";
 var HEADERS={"apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY,"Content-Type":"application/json","Prefer":"return=representation"};
@@ -406,6 +394,9 @@ function confirmSell(){
   var costs=getCosts(); var cost=costs[currentShop.id+"_"+item.name.toLowerCase()]||item.cost||0;
   var profit=(sellPrice-cost)*sellQty; if(!cost) profit=total;
   fetch(SUPABASE_URL+"/rest/v1/products?id=eq."+item.id,{method:"PATCH",headers:HEADERS,body:JSON.stringify(patch)})
+  .then(function(){
+    return fetch(SUPABASE_URL+"/rest/v1/sales",{method:"POST",headers:HEADERS,body:JSON.stringify({product_name:item.name,qty:sellQty,price:sellPrice,total:total,shop_id:currentShop.id})});
+  })
   .then(function(){
     closeSell();
     var sales=getSales();
