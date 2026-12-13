@@ -508,7 +508,7 @@ function loadOrders(){
     if(!data.length){ document.getElementById('ordersList').innerHTML=""; document.getElementById('noOrders').style.display='block'; return; }
     document.getElementById('noOrders').style.display='none';
     var html="";
-    for(var i=0;i<data.length;i++){ var o=data[i]; html+="<tr><td>"+new Date(o.created_at).toLocaleString()+"</td><td>"+(o.product_name||"-")+"</td><td>"+(o.quantity||"-")+"</td><td>"+(o.address||"-")+"</td><td>"+(o.phone||"-")+"</td><td>"+(o.status||"pending")+"</td></tr>"; }
+    for(var i=0;i<data.length;i++){ var o=data[i]; html+="<tr><td>"+new Date(o.created_at).toLocaleString()+"</td><td>"+(o.product_name||"-")+"</td><td>"+(o.quantity||"-")+"</td><td>"+(o.address||"-")+"</td><td>"+(o.customer_contact||o.phone||"-")+"</td><td>"+(o.status||"pending")+"</td></tr>"; }
     document.getElementById('ordersList').innerHTML=html;
   }).catch(function(e){ document.getElementById('ordersStatus').innerText="Error: "+e.message; });
 }
