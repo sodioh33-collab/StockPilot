@@ -136,6 +136,13 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <button onclick="clearSales()" style="background:#c0392b">Clear History</button>
 <table style="margin-top:10px"><thead><tr><th>Date / Time</th><th>Customer</th><th>Product</th><th>Qty</th><th>Price</th><th>Total</th><th>Profit</th></tr></thead><tbody id="salesList"></tbody></table>
 <p id="noSales" style="text-align:center;color:#888">No sales yet</p>
+<div style="background:#fff;padding:15px;border-radius:12px;margin-top:15px">
+<b>🧾 Customer Orders - From Telegram Bot</b>
+<button onclick="loadOrders()" style="margin-left:10px">🔄 Refresh Orders</button>
+<p id="ordersStatus" style="font-size:13px;color:#555"></p>
+<table><thead><tr><th>Date</th><th>Product</th><th>Qty</th><th>Address</th><th>Phone</th><th>Status</th></tr></thead><tbody id="ordersList"></tbody></table>
+<p id="noOrders" style="text-align:center;color:#888">No customer orders yet</p>
+</div>
 </div>
 </div>
 <div id="sellModal" class="modal">
@@ -325,7 +332,7 @@ function showDash(){
     var pending=getAllShops().filter(function(x){return x.status==="Pending"});
     document.getElementById('pendingBox').innerHTML = pending.length ? "<hr><b>⏳ Pending Approvals</b><br>"+pending.map(function(r){return r.name+" ("+r.id+") <button onclick=\"approveShop('"+r.id+"')\" style=\"padding:5px 10px\">Approve</button><br>"}).join('') : "<p>No pending shops</p>";
   }
-  load(); renderSales(); renderSuppliers(); renderPurchases();
+  load(); renderSales(); renderSuppliers(); renderPurchases(); loadOrders();
 }
 function approveShop(id){ var savedShops=JSON.parse(localStorage.getItem('sp_new_shops')||'[]'); var f=null; for(var i=0;i<savedShops.length;i++){ if(savedShops[i].id===id) f=savedShops[i]; } if(f){ f.status="Active"; localStorage.setItem('sp_new_shops',JSON.stringify(savedShops)); alert(id+" Approved!"); showDash(); } }
 function logout(){ sessionStorage.removeItem('sp_shop'); location.reload(); }
@@ -491,6 +498,19 @@ function deleteProduct(index){
   var item=all[index]; if(!item) return;
   if(!confirm("Delete "+item.name+"?")) return;
   fetch(SUPABASE_URL+"/rest/v1/products?id=eq."+item.id,{method:"DELETE",headers:HEADERS}).then(function(){ load(); });
+}
+function loadOrders(){
+  document.getElementById('ordersStatus').innerText="Loading orders...";
+  fetch(SUPABASE_URL+"/rest/v1/orders?select=*&order=created_at.desc&limit=50",{headers:HEADERS})
+  .then(function(r){ if(!r.ok) throw new Error("Supabase "+r.status+" - Check RLS for orders table"); return r.json(); })
+  .then(function(data){
+    document.getElementById('ordersStatus').innerText="Loaded: "+data.length+" orders ✅";
+    if(!data.length){ document.getElementById('ordersList').innerHTML=""; document.getElementById('noOrders').style.display='block'; return; }
+    document.getElementById('noOrders').style.display='none';
+    var html="";
+    for(var i=0;i<data.length;i++){ var o=data[i]; html+="<tr><td>"+new Date(o.created_at).toLocaleString()+"</td><td>"+(o.product_name||"-")+"</td><td>"+(o.quantity||"-")+"</td><td>"+(o.address||"-")+"</td><td>"+(o.phone||"-")+"</td><td>"+(o.status||"pending")+"</td></tr>"; }
+    document.getElementById('ordersList').innerHTML=html;
+  }).catch(function(e){ document.getElementById('ordersStatus').innerText="Error: "+e.message; });
 }
 function load(){
   document.getElementById('status').innerText="Loading from Supabase...";
