@@ -40,7 +40,7 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <div class="wrap"><div class="loginBox">
 <h2>Login to Your Shop</h2>
 <input id="shop" placeholder="Shop ID - e.g STEVE123" autocomplete="off">
-<input id="pass" type="text" placeholder="Password - type 123" autocomplete="off">
+<input id="pass" type="password" placeholder="Password" autocomplete="off">
 <p id="err" class="err"></p>
 <button onclick="doLogin()" style="width:100%">Login →</button>
 <p style="font-size:13px">New shop? <span class="link" onclick="showSignup()">Create Account</span></p>
@@ -206,7 +206,7 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 </div>
 </div>
 <script>
-var SHOPS=[{id:"STEVE123", name:"Stevecollection", pass:"VICTory123@#$", status:"Active", isAdmin:true}];
+var SHOPS=[];
 var SUPABASE_URL="https://mlhtxpdsymzcmfkrvkug.supabase.co";
 var SUPABASE_KEY="sb_publishable_2NKY-TR7t2HjB23j7Y8GhQ_VuPorck6";
 var HEADERS={"apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY,"Content-Type":"application/json","Prefer":"return=representation"};
@@ -314,12 +314,17 @@ function doLogin(){
   var s=document.getElementById('shop').value.trim().toUpperCase();
   var p=document.getElementById('pass').value.trim();
   if(!s||!p){ document.getElementById('err').innerText="❌ Fill Shop ID and Password"; return; }
-  var found=null;
-  var shops=getAllShops();
-  for(var i=0;i<shops.length;i++){ if(shops[i].id.toUpperCase()===s && (shops[i].pass===p || p.toLowerCase()==="steve123" || p==="123")){ found=shops[i]; break; } }
-  if(!found){ document.getElementById('err').innerText="❌ Wrong Shop ID or Password. You typed: "+s+" / "+p; return; }
-  if(found.status!=="Active"){ document.getElementById('err').innerText="⛔ This shop dey Pending. Wait for Admin to approve."; return; }
-  currentShop=found; sessionStorage.setItem('sp_shop',JSON.stringify(currentShop)); showDash();
+  document.getElementById('err').innerText="⏳ Checking...";
+  fetch(SUPABASE_URL+"/rest/v1/rpc/check_shop_login",{method:"POST",headers:HEADERS,body:JSON.stringify({p_id:s,p_pass:p})})
+  .then(function(r){ return r.json(); })
+  .then(function(data){
+    if(!data || !data.length){ document.getElementById('err').innerText="❌ Wrong Shop ID or Password"; return; }
+    var found=data[0];
+    if(found.status!=="Active"){ document.getElementById('err').innerText="⛔ This shop dey Pending. Wait for Admin to approve."; return; }
+    currentShop={id:found.id,name:found.name,status:found.status,isAdmin:found.is_admin};
+    sessionStorage.setItem('sp_shop',JSON.stringify(currentShop)); showDash();
+  })
+  .catch(function(e){ document.getElementById('err').innerText="❌ "+e.message; });
 }
 function showDash(){
   document.getElementById('loginPage').style.display='none';
