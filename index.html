@@ -64,6 +64,11 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <div class="top"><div><b>📦 StockPilot</b><br><small id="shopLabel"></small></div><button onclick="logout()" style="background:#ffcc00;color:#000;padding:8px 12px">Logout</button></div>
 <div class="wrap">
 <div id="lowAlert" class="lowAlert">⚠️ LOW STOCK ALERT: <span id="lowAlertText"></span></div>
+<div id="smartBox" style="background:#fff;padding:15px;border-radius:12px;margin-bottom:15px;border:2px solid #6c3483">
+<b>🤖 Smart Reorder - Wetin Go Finish Soon</b>
+<p style="font-size:13px;color:#555">Na AI calculation: e check how fast you dey sell for last 7 days</p>
+<div id="smartList">Loading...</div>
+</div>
 <div id="adminBox" style="display:none;background:#fff;padding:15px;border-radius:12px;margin-bottom:15px"><b>👑 Admin - All Shops</b><p id="shopList"></p><div id="pendingBox"></div></div>
 <div class="addBox">
 <b>➕ Add New Product</b>
@@ -530,6 +535,38 @@ function load(){
     document.getElementById('status').innerText="Loaded: "+all.length+" items from Supabase ✅";
   }).catch(function(e){ document.getElementById('status').innerText="Error: "+e.message; });
 }
+function renderSmartReorder(){
+  var sales = getSales();
+  var mySales = currentShop && !currentShop.isAdmin ? sales.filter(function(s){return s.shop===currentShop.id}) : sales;
+  var sevenDaysAgo = new Date();
+  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+  var html = "";
+  var sorted = all.slice().sort(function(a,b){
+    function daysLeft(p){
+      var rec = mySales.filter(function(s){ return s.name===p.name && new Date(s.date) >= sevenDaysAgo; });
+      var total = rec.reduce(function(sum,s){return sum+(s.qty||0)},0);
+      var avg = total/7;
+      if(avg<=0) return 999;
+      return Math.floor(p.qty/avg);
+    }
+    return daysLeft(a)-daysLeft(b);
+  });
+  for(var i=0;i<sorted.length;i++){
+    var p = sorted[i];
+    var rec = mySales.filter(function(s){ return s.name===p.name && new Date(s.date) >= sevenDaysAgo; });
+    var total = rec.reduce(function(sum,s){return sum+(s.qty||0)},0);
+    var avg = total/7;
+    if(avg<=0) continue;
+    var days = Math.floor(p.qty/avg);
+    var need = Math.ceil(avg*14 - p.qty);
+    if(days>7) continue;
+    var color = days<=3 ? "#c0392b" : "#e67e22";
+    var bg = days<=3 ? "#fde2e2" : "#fef9e7";
+    html += "<div style='background:"+bg+";padding:10px;border-radius:10px;margin-bottom:8px;border-left:5px solid "+color+"'><b>"+p.name+"</b> - "+p.qty+" left<br>Sell "+avg.toFixed(1)+" per day - Go finish in <b>"+days+" days</b><br>"+(need>0 ? "👉 Order <b>"+need+"</b> now for 14 days" : "")+"</div>";
+  }
+  if(!html) html = "<p style='color:green'>✅ All products dey okay for next 7 days</p>";
+  document.getElementById('smartList').innerHTML = html;
+}
 function render(){
   var q=(document.getElementById('search').value||'').toLowerCase();
   var list=all.filter(function(x){return x.name.toLowerCase().indexOf(q)>-1 || (x.category||"").toLowerCase().indexOf(q)>-1 || (x.barcode||"").toLowerCase().indexOf(q)>-1});
@@ -538,6 +575,7 @@ function render(){
   var lowList=list.filter(function(x){return x.qty<=x.reorder});
   document.getElementById('tLow').innerText=lowList.length;
   document.getElementById('tOk').innerText=list.filter(function(x){return x.qty>x.reorder}).length;
+  renderSmartReorder();
   document.getElementById('totalMoney').innerText="₦"+list.reduce(function(a,b){return a+(b.qty*b.price)},0).toLocaleString();
   if(lowList.length>0){
     document.getElementById('lowAlert').style.display='block';
