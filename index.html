@@ -526,7 +526,7 @@ function loadOrders(){
 function clearOrders(){
   if(!confirm("Clear all customer orders? E go delete only orders, your Products and Sales no go touch.")) return;
   document.getElementById('ordersStatus').innerText="Clearing orders...";
-  fetch(SUPABASE_URL+"/rest/v1/orders?id=gt.0",{method:"DELETE",headers:HEADERS})
+  fetch(SUPABASE_URL+"/rest/v1/orders?created_at=gt.2000-01-01",{method:"DELETE",headers:HEADERS})
   .then(function(r){ if(!r.ok) throw new Error("Supabase "+r.status+" - Check RLS Delete policy for orders table"); return r.json(); })
   .then(function(){
     document.getElementById('ordersStatus').innerText="✅ Orders cleared!";
