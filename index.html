@@ -144,6 +144,7 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <div style="background:#fff;padding:15px;border-radius:12px;margin-top:15px">
 <b>🧾 Customer Orders - From Telegram Bot</b>
 <button onclick="loadOrders()" style="margin-left:10px">🔄 Refresh Orders</button>
+<button onclick="clearOrders()" style="background:#c0392b;margin-left:5px">Clear History</button>
 <p id="ordersStatus" style="font-size:13px;color:#555"></p>
 <table><thead><tr><th>Date</th><th>Product</th><th>Qty</th><th>Address</th><th>Phone</th><th>Status</th></tr></thead><tbody id="ordersList"></tbody></table>
 <p id="noOrders" style="text-align:center;color:#888">No customer orders yet</p>
@@ -521,6 +522,17 @@ function loadOrders(){
     for(var i=0;i<data.length;i++){ var o=data[i]; html+="<tr><td>"+new Date(o.created_at).toLocaleString()+"</td><td>"+(o.product_name||"-")+"</td><td>"+(o.quantity||"-")+"</td><td>"+(o.address||"-")+"</td><td>"+(o.customer_contact||o.phone||"-")+"</td><td>"+(o.status||"pending")+"</td></tr>"; }
     document.getElementById('ordersList').innerHTML=html;
   }).catch(function(e){ document.getElementById('ordersStatus').innerText="Error: "+e.message; });
+}
+function clearOrders(){
+  if(!confirm("Clear all customer orders? E go delete only orders, your Products and Sales no go touch.")) return;
+  document.getElementById('ordersStatus').innerText="Clearing orders...";
+  fetch(SUPABASE_URL+"/rest/v1/orders?id=gt.0",{method:"DELETE",headers:HEADERS})
+  .then(function(r){ if(!r.ok) throw new Error("Supabase "+r.status+" - Check RLS Delete policy for orders table"); return r.json(); })
+  .then(function(){
+    document.getElementById('ordersStatus').innerText="✅ Orders cleared!";
+    loadOrders();
+  })
+  .catch(function(e){ document.getElementById('ordersStatus').innerText="Error: "+e.message; });
 }
 function load(){
   document.getElementById('status').innerText="Loading from Supabase...";
