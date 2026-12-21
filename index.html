@@ -32,6 +32,7 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 .lowAlert{background:#fde2e2;border:2px solid #c0392b;color:#c0392b;padding:15px;border-radius:12px;margin-bottom:15px;display:none;font-weight:bold}
 .barcodeBox{background:#fff;padding:10px;border-radius:10px;text-align:center}
 .infoBox{background:#fff3cd;padding:10px;border-radius:8px;margin:8px 0;font-size:14px}
+.lockBox{background:#d5f5e3;padding:12px;border-radius:10px;font-weight:bold;margin:8px 0}
 @media print{ body *{visibility:hidden} #receiptModal, #receiptModal *{visibility:visible} #receiptModal{display:flex!important;position:absolute;top:0;left:0;right:0;background:#fff} #receiptModal button{display:none!important} }
 </style>
 </head>
@@ -88,22 +89,18 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <p id="addMsg" class="okmsg"></p>
 </div>
 <div class="addBox">
-<b>🚚 Add Supplier</b>
-<input id="supName" placeholder="Supplier Name - e.g Alhaji Musa">
-<div class="flex">
-<input id="supPhone" placeholder="Phone - e.g 0803...">
-<input id="supItem" placeholder="Wetin e dey supply - e.g Milk, Indomie">
-</div>
-<button onclick="addSupplier()" style="width:100%;background:#6c3483">Add Supplier</button>
+<b>🚚 My Supplier</b>
+<div class="lockBox">✅ Alhaji Musa — Your Only Supplier (Locked)</div>
+<p style="font-size:13px;color:#555">Na only Alhaji Musa be supplier, so we lock am. No need to add again. If you need change im phone, edit am here:</p>
+<input id="supPhone" placeholder="Alhaji Musa Phone - e.g 0803...">
+<input id="supItem" placeholder="Wetin e dey supply - e.g Milk, Indomie, Custard">
+<button onclick="saveAlhaji()" style="width:100%;background:#6c3483">Save Alhaji Musa Info</button>
 <p id="supMsg" class="okmsg"></p>
-<h3 style="margin-top:15px">📋 My Suppliers</h3>
-<table><thead><tr><th>Name</th><th>Phone</th><th>Supplies</th><th>Action</th></tr></thead><tbody id="supList"></tbody></table>
-<p id="noSup" style="text-align:center;color:#888">No supplier yet</p>
 </div>
 <div class="addBox">
-<b>🛒 Purchase / Restock From Supplier</b>
+<b>🛒 Purchase / Restock From Alhaji Musa</b>
 <p style="font-size:13px;color:#555">Buy stock, e go increase your qty automatically</p>
-<select id="purSupplier"><option value="">Choose Supplier...</option></select>
+<div class="lockBox">Supplier: Alhaji Musa ✅</div>
 <select id="purProduct"><option value="">Choose Product...</option></select>
 <div id="restockInfo" class="infoBox">Select product to see Selling Price, Cost Price and Minimum Stock</div>
 <div class="flex">
@@ -200,101 +197,49 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 </div></div>
 <script>
 var SHOPS=[];
-var SUPABASE_URL="PASTE YOUR SUPABASE URL HERE";
-var SUPABASE_KEY="PASTE YOUR SUPABASE PUBLISHABLE KEY HERE";
+var SUPABASE_URL="https://mlhtxpdsymzcmfkrvkug.supabase.co";
+var SUPABASE_KEY="sb_publishable_2NKY-TR7t2HjB23j7Y8GhQ_VuPorck6";
 var HEADERS={"apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY,"Content-Type":"application/json","Prefer":"return=representation"};
-var all=[], suppliersCache=[], currentShop=null, sellIndex=-1, editIndex=-1;
+var all=[], currentShop=null, sellIndex=-1, editIndex=-1;
+var ONLY_SUPPLIER="Alhaji Musa";
 function getSales(){ try{ return JSON.parse(localStorage.getItem('sp_sales')||'[]'); }catch(e){ return []; } }
 function saveSales(s){ localStorage.setItem('sp_sales',JSON.stringify(s)); }
 function makeBarcode(){ return "SP-"+Math.floor(100000+Math.random()*900000); }
 function getAllShops(){ var s=JSON.parse(localStorage.getItem('sp_new_shops')||'[]'); var filtered=s.filter(function(x){ return ["TEST001","TEST002","MUSA001"].indexOf(x.id)===-1; }); return SHOPS.concat(filtered); }
-
-// --- SUPPLIERS: Supabase first, localStorage as backup ---
-function getSuppliers(){ return suppliersCache; }
-function saveSuppliersLocal(s){ localStorage.setItem('sp_suppliers',JSON.stringify(s)); }
-async function loadSuppliers(){
-  try{
-    var url=SUPABASE_URL+"/rest/v1/suppliers?select=*&order=created_at.desc";
-    if(currentShop && !currentShop.isAdmin) url += "&shop_id=eq."+currentShop.id;
-    var r=await fetch(url,{headers:HEADERS});
-    if(!r.ok) throw new Error("suppliers table missing");
-    var data=await r.json();
-    suppliersCache=data.map(function(x){ return {id:x.id, shop:x.shop_id||"STEVE123", name:x.name, phone:x.phone, item:x.supplies}; });
-    saveSuppliersLocal(suppliersCache);
-  }catch(e){
-    // Fallback to localStorage if Supabase table no dey yet
-    try{ suppliersCache=JSON.parse(localStorage.getItem('sp_suppliers')||'[]'); }catch(_){ suppliersCache=[]; }
-  }
-  renderSuppliers(); renderPurchaseDropdowns();
-}
-async function addSupplier(){
-  var n=document.getElementById('supName').value.trim();
+function getAlhaji(){ try{ return JSON.parse(localStorage.getItem('sp_alhaji')||'{"name":"Alhaji Musa","phone":"","item":""}'); }catch(e){ return {name:"Alhaji Musa",phone:"",item:""}; } }
+function saveAlhaji(){
   var ph=document.getElementById('supPhone').value.trim();
   var it=document.getElementById('supItem').value.trim();
-  if(!n){ document.getElementById('supMsg').innerText="❌ Type Supplier Name first"; return; }
-  document.getElementById('supMsg').innerText="⏳ Adding Supplier...";
-  var shopId = currentShop ? currentShop.id : "STEVE123";
-  var payload={shop_id:shopId, name:n, phone:ph, supplies:it};
-  try{
-    var r=await fetch(SUPABASE_URL+"/rest/v1/suppliers",{method:"POST",headers:HEADERS,body:JSON.stringify(payload)});
-    if(!r.ok) throw new Error("Supabase "+r.status+" - run suppliers SQL + check RLS");
-    document.getElementById('supMsg').innerText="✅ Supplier Added: "+n+" (Saved for Supabase)";
-  }catch(e){
-    // Backup: save local so e no lost
-    var sups=suppliersCache; sups.push({shop:shopId,name:n,phone:ph,item:it}); suppliersCache=sups; saveSuppliersLocal(sups);
-    document.getElementById('supMsg').innerText="✅ Supplier Added locally: "+n+" - But Supabase save fail: "+e.message;
-  }
-  document.getElementById('supName').value=""; document.getElementById('supPhone').value=""; document.getElementById('supItem').value="";
-  await loadSuppliers();
+  var cur=getAlhaji(); if(ph) cur.phone=ph; if(it) cur.item=it;
+  localStorage.setItem('sp_alhaji',JSON.stringify(cur));
+  document.getElementById('supMsg').innerText="✅ Alhaji Musa Saved: "+(cur.phone||"")+" - "+(cur.item||"");
 }
-function renderSuppliers(){
-  var sups=getSuppliers();
-  var mine = currentShop && !currentShop.isAdmin ? sups.filter(function(s){return s.shop===currentShop.id}) : sups;
-  if(mine.length===0){ document.getElementById('supList').innerHTML=""; document.getElementById('noSup').style.display='block'; return; }
-  document.getElementById('noSup').style.display='none';
-  var html="";
-  for(var i=0;i<mine.length;i++){ var s=mine[i]; html+="<tr><td>"+s.name+"</td><td>"+(s.phone||"-")+"</td><td>"+(s.item||"-")+"</td><td><button class='smallBtn' style='background:#c0392b' onclick='deleteSupplier(\""+s.id+"\")'>Delete</button></td></tr>"; }
-  document.getElementById('supList').innerHTML=html;
-}
-async function deleteSupplier(id){
-  if(!confirm("Delete this supplier?")) return;
-  // Try Supabase delete if id na number
-  if(!isNaN(Number(id))){
-    await fetch(SUPABASE_URL+"/rest/v1/suppliers?id=eq."+id,{method:"DELETE",headers:HEADERS});
-  }
-  suppliersCache=suppliersCache.filter(function(s){ return String(s.id)!==String(id) && s.name!==id; });
-  saveSuppliersLocal(suppliersCache); renderSuppliers(); renderPurchaseDropdowns();
+function loadAlhajiUI(){
+  var a=getAlhaji();
+  var ph=document.getElementById('supPhone'); if(ph) ph.value=a.phone||"";
+  var it=document.getElementById('supItem'); if(it) it.value=a.item||"";
 }
 function getPurchases(){ try{ return JSON.parse(localStorage.getItem('sp_purchases')||'[]'); }catch(e){ return []; } }
 function savePurchases(p){ localStorage.setItem('sp_purchases',JSON.stringify(p)); }
 function renderPurchaseDropdowns(){
-  var sups=getSuppliers();
-  var visibleSups = currentShop && !currentShop.isAdmin ? sups.filter(function(s){return s.shop===currentShop.id}) : sups;
-  var supSel=document.getElementById('purSupplier');
-  supSel.innerHTML='<option value="">Choose Supplier...</option>'+visibleSups.map(function(s){ return '<option value="'+s.name+'">'+s.name+' - '+(s.phone||'')+'</option>'; }).join('');
   var prodSel=document.getElementById('purProduct');
+  if(!prodSel) return;
   prodSel.innerHTML='<option value="">Choose Product...</option>'+all.map(function(p,i){ return '<option value="'+i+'">'+p.name+' (You get '+p.qty+')</option>'; }).join('');
-  // FIX: Show Selling / Cost / Minimum Stock when product select
   prodSel.onchange=function(){
     var p=all[parseInt(this.value)];
     var info=document.getElementById('restockInfo');
     if(!p||!info){ if(info) info.innerText="Select product to see Selling Price, Cost Price and Minimum Stock"; return; }
     info.innerHTML='<b>'+p.name+'</b><br>Selling Price: ₦'+p.price.toLocaleString()+' | Cost Price: ₦'+(p.cost||0).toLocaleString()+' | Minimum Stock / Reorder At: '+(p.reorder||10)+' | You get: '+p.qty;
-    // Auto-fill cost per one with last cost price so you no go forget
     var purCost=document.getElementById('purCost');
     if(purCost && p.cost) purCost.value=p.cost;
   };
-  // Also update supplier dropdown if empty
-  if(visibleSups.length===0){
-    document.getElementById('purMsg').innerText="⚠️ No supplier yet. Add Alhaji Musa for Add Supplier first.";
-  }
 }
 async function addPurchase(){
-  var supName=document.getElementById('purSupplier').value;
+  var supName=ONLY_SUPPLIER;
   var prodIdx=document.getElementById('purProduct').value;
   var q=parseFloat(document.getElementById('purQty').value)||0;
   var c=parseFloat(document.getElementById('purCost').value)||0;
-  if(!supName||prodIdx===""){ document.getElementById('purMsg').innerText="❌ Choose Supplier and Product first"; return; }
+  if(prodIdx===""){ document.getElementById('purMsg').innerText="❌ Choose Product first"; return; }
   if(q<=0){ document.getElementById('purMsg').innerText="❌ Type Qty you buy"; return; }
   if(c<=0){ document.getElementById('purMsg').innerText="❌ Type Cost per one"; return; }
   var prod=all[parseInt(prodIdx)];
@@ -306,7 +251,7 @@ async function addPurchase(){
     var purs=getPurchases();
     purs.unshift({shop:currentShop.id,supplier:supName,product:prod.name,qty:q,cost:c,total:total,date:new Date().toLocaleString()});
     savePurchases(purs);
-    document.getElementById('purMsg').innerText="✅ Purchase Recorded! "+prod.name+" now "+newQty+" (+"+q+") - Spent ₦"+total.toLocaleString()+" | Cost updated to ₦"+c;
+    document.getElementById('purMsg').innerText="✅ Purchase Recorded! "+prod.name+" now "+newQty+" (+"+q+") - Spent ₦"+total.toLocaleString()+" | Cost updated to ₦"+c+" | Supplier: "+supName;
     document.getElementById('purQty').value=""; document.getElementById('purCost').value="";
     renderPurchases(); load();
   }catch(e){ document.getElementById('purMsg').innerText="❌ "+e.message; }
@@ -317,7 +262,7 @@ function renderPurchases(){
   if(mine.length===0){ document.getElementById('purList').innerHTML=""; document.getElementById('noPur').style.display='block'; return; }
   document.getElementById('noPur').style.display='none';
   var html="";
-  for(var i=0;i<mine.length;i++){ var p=mine[i]; html+="<tr><td>"+p.date+"</td><td>"+p.supplier+"</td><td>"+p.product+"</td><td>"+p.qty+"</td><td>₦"+p.cost.toLocaleString()+"</td><td><b>₦"+p.total.toLocaleString()+"</b></td></tr>"; }
+  for(var i=0;i<mine.length;i++){ var p=mine[i]; html+="<tr><td>"+p.date+"</td><td>"+(p.supplier||ONLY_SUPPLIER)+"</td><td>"+p.product+"</td><td>"+p.qty+"</td><td>₦"+p.cost.toLocaleString()+"</td><td><b>₦"+p.total.toLocaleString()+"</b></td></tr>"; }
   document.getElementById('purList').innerHTML=html;
 }
 function clearPurchases(){
@@ -342,21 +287,42 @@ function doSignup(){
   document.getElementById('suErr').innerText="";
   document.getElementById('suOk').innerText="✅ Account created! Wait for Admin to approve, then login with "+id;
 }
-function doLogin(){
+async function doLogin(){
   var s=document.getElementById('shop').value.trim().toUpperCase();
   var p=document.getElementById('pass').value.trim();
   if(!s||!p){ document.getElementById('err').innerText="❌ Fill Shop ID and Password"; return; }
   document.getElementById('err').innerText="⏳ Checking...";
-  fetch(SUPABASE_URL+"/rest/v1/rpc/check_shop_login",{method:"POST",headers:HEADERS,body:JSON.stringify({p_id:s,p_pass:p})})
-  .then(function(r){ return r.json(); })
-  .then(function(data){
-    if(!data || !data.length){ document.getElementById('err').innerText="❌ Wrong Shop ID or Password"; return; }
-    var found=data[0];
-    if(found.status!=="Active"){ document.getElementById('err').innerText="⛔ This shop dey Pending. Wait for Admin to approve."; return; }
-    currentShop={id:found.id,name:found.name,status:found.status,isAdmin:found.is_admin};
-    sessionStorage.setItem('sp_shop',JSON.stringify(currentShop)); showDash();
-  })
-  .catch(function(e){ document.getElementById('err').innerText="❌ "+e.message; });
+  try{
+    // Try RPC first
+    var r=await fetch(SUPABASE_URL+"/rest/v1/rpc/check_shop_login",{method:"POST",headers:HEADERS,body:JSON.stringify({p_id:s,p_pass:p})});
+    var txt=await r.text();
+    var data=null;
+    try{ data=JSON.parse(txt); }catch(e){
+      // If Supabase return HTML, show real error, no confuse JSON error
+      document.getElementById('err').innerText="❌ Supabase return HTML, no be JSON. Check URL / Project paused. Server say: "+txt.substring(0,80);
+      return;
+    }
+    if(data && data.length){
+      var found=data[0];
+      if(found.status!=="Active"){ document.getElementById('err').innerText="⛔ This shop dey Pending. Wait for Admin to approve."; return; }
+      currentShop={id:found.id,name:found.name,status:found.status,isAdmin:found.is_admin};
+      sessionStorage.setItem('sp_shop',JSON.stringify(currentShop)); showDash(); return;
+    }
+    // Fallback: try direct shops table - in case RPC no dey
+    var r2=await fetch(SUPABASE_URL+"/rest/v1/shops?select=*&id=eq."+s,{headers:HEADERS});
+    var txt2=await r2.text();
+    var data2=null; try{ data2=JSON.parse(txt2); }catch(e){ data2=null; }
+    if(data2 && data2.length){
+      var f2=data2[0];
+      // shops table may use different password field name - try common ones
+      var realPass = f2.password || f2.pass || f2.shop_password || "";
+      if(String(realPass)!==p){ document.getElementById('err').innerText="❌ Wrong Shop ID or Password"; return; }
+      if(f2.status && f2.status!=="Active"){ document.getElementById('err').innerText="⛔ This shop dey Pending. Wait for Admin to approve."; return; }
+      currentShop={id:f2.id,name:f2.name||f2.shop_name||s,status:f2.status||"Active",isAdmin:f2.is_admin||false};
+      sessionStorage.setItem('sp_shop',JSON.stringify(currentShop)); showDash(); return;
+    }
+    document.getElementById('err').innerText="❌ Wrong Shop ID or Password";
+  }catch(e){ document.getElementById('err').innerText="❌ "+e.message; }
 }
 function showDash(){
   document.getElementById('loginPage').style.display='none';
@@ -369,7 +335,7 @@ function showDash(){
     var pending=getAllShops().filter(function(x){return x.status==="Pending"});
     document.getElementById('pendingBox').innerHTML = pending.length ? "<hr><b>⏳ Pending Approvals</b><br>"+pending.map(function(r){return r.name+" ("+r.id+") <button onclick=\"approveShop('"+r.id+"')\" style=\"padding:5px 10px\">Approve</button><br>"}).join('') : "<p>No pending shops</p>";
   }
-  load(); renderSales(); loadSuppliers(); renderPurchases(); loadOrders();
+  load(); renderSales(); loadAlhajiUI(); renderPurchases(); loadOrders();
 }
 function approveShop(id){ var savedShops=JSON.parse(localStorage.getItem('sp_new_shops')||'[]'); var f=null; for(var i=0;i<savedShops.length;i++){ if(savedShops[i].id===id) f=savedShops[i]; } if(f){ f.status="Active"; localStorage.setItem('sp_new_shops',JSON.stringify(savedShops)); alert(id+" Approved!"); showDash(); } }
 function logout(){ sessionStorage.removeItem('sp_shop'); location.reload(); }
