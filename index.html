@@ -210,6 +210,13 @@ var SHOPS=[];
 var SUPABASE_URL="https://mlhtxpdsymzcmfkrvkug.supabase.co";
 var SUPABASE_KEY="sb_publishable_2NKY-TR7t2HjB23j7Y8GhQ_VuPorck6";
 var HEADERS={"apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY,"Content-Type":"application/json","Prefer":"return=representation"};
+var FN_URL=SUPABASE_URL+"/functions/v1/rapid-api";
+async function callProducts(action,payload){
+  var r=await fetch(FN_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY},body:JSON.stringify({shop_id:currentShop?currentShop.id:"STEVE123",action:action,payload:payload||{}})});
+  var t=await r.text(); var d=null; try{d=JSON.parse(t);}catch(e){ throw new Error(t.substring(0,120)); }
+  if(!r.ok) throw new Error(d&&d.error?d.error:"Edge Function "+r.status);
+  return d;
+}
 var all=[], suppliersCache=[], currentShop=null, sellIndex=-1, editIndex=-1;
 function lagosDate(d){ var dt=d?new Date(d):new Date(); try{ return new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Lagos',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}).format(dt); }catch(e){ return dt.toLocaleString(); } }
 function lagosDay(d){ var dt=d?new Date(d):new Date(); try{ return new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Lagos',day:'2-digit',month:'short',year:'numeric'}).format(dt); }catch(e){ return dt.toDateString(); } }
@@ -335,7 +342,7 @@ async function addPurchase(){
   document.getElementById('purMsg').innerText="⏳ Recording Purchase...";
   var newQty=prod.qty+q;
   try{
-    await fetch(SUPABASE_URL+"/rest/v1/products?id=eq."+prod.id,{method:"PATCH",headers:HEADERS,body:JSON.stringify({quantity:newQty, cost_price:c, price:sellP, sell_price:sellP, reorder_at:reord})});
+    await callProducts("update",{id:prod.id,quantity:newQty,cost_price:c,price:sellP,sell_price:sellP,reorder_at:reord});
     var purs=getPurchases();
     purs.unshift({shop:currentShop.id,supplier:supName,product:prod.name,qty:q,cost:c,sell:sellP,reorder:reord,total:total,date:lagosDate(new Date()),dateISO:new Date().toISOString()});
     savePurchases(purs);
@@ -434,8 +441,7 @@ function addProduct(){
   if(!name){ document.getElementById('addMsg').innerText="❌ Type product name first"; return; }
   if(!price){ document.getElementById('addMsg').innerText="❌ Put Selling Price! E.g 500"; return; }
   document.getElementById('addMsg').innerText="⏳ Adding to Supabase...";
-  fetch(SUPABASE_URL+"/rest/v1/products",{method:"POST",headers:HEADERS,body:JSON.stringify({name:name,quantity:qty,price:price,sell_price:price,cost_price:cost,reorder_at:reorder,barcode:barcode,category:category,shop_id:currentShop.id})})
-  .then(function(r){ if(!r.ok) throw new Error("Supabase error "+r.status+" - run ALTER TABLE for cost_price/reorder_at/barcode"); return r.json(); })
+  callProducts("add",{name:name,quantity:qty,price:price,sell_price:price,cost_price:cost,reorder_at:reorder,barcode:barcode,category:category,shop_id:currentShop.id})
   .then(function(data){
     document.getElementById('addMsg').innerText="✅ Added! Barcode: "+barcode+" | Selling Price ₦"+price.toLocaleString()+" Cost ₦"+cost.toLocaleString()+" Reorder At "+reorder;
     document.getElementById('newName').value=""; document.getElementById('newQty').value=""; document.getElementById('newPrice').value=""; document.getElementById('newCost').value=""; document.getElementById('newCategory').value=""; document.getElementById('newBarcode').value=""; load(); })
@@ -444,7 +450,7 @@ function addProduct(){
 function changeQty(index,delta){
   var item=all[index]; if(!item) return;
   var newQty=Math.max(0,(item.qty||0)+delta);
-  fetch(SUPABASE_URL+"/rest/v1/products?id=eq."+item.id,{method:"PATCH",headers:HEADERS,body:JSON.stringify({quantity:newQty})}).then(function(){ load(); });
+  callProducts("update",{id:item.id,quantity:newQty}).then(function(){ load(); });
 }
 function sellProduct(index){
   sellIndex=index; var item=all[index];
@@ -468,11 +474,11 @@ function confirmSell(){
   if(sellPrice<=0){ document.getElementById('sellMsg').innerText="Type price! E.g 500"; return; }
   if(sellQty>item.qty){ document.getElementById('sellMsg').innerText="No enough stock! You get only "+item.qty; return; }
   document.getElementById('sellMsg').innerText="⏳ Selling...";
-  var patch={quantity:item.qty-sellQty};
+  var patch={id:item.id,quantity:item.qty-sellQty};
   if(item.price!==sellPrice){ patch.price=sellPrice; patch.sell_price=sellPrice; }
   var total=sellQty*sellPrice; var cost=item.cost||0; var profit=calcProfit(sellPrice,cost,sellQty);
   var nowISO=new Date().toISOString();
-  fetch(SUPABASE_URL+"/rest/v1/products?id=eq."+item.id,{method:"PATCH",headers:HEADERS,body:JSON.stringify(patch)})
+  callProducts("update",patch)
   .then(function(){ return fetch(SUPABASE_URL+"/rest/v1/sales",{method:"POST",headers:HEADERS,body:JSON.stringify({product_name:item.name,qty:sellQty,price:sellPrice,total:total,shop_id:currentShop.id})}); })
   .then(function(){
     closeSell();
@@ -555,14 +561,14 @@ function confirmEdit(){
   var nBarcode=document.getElementById('editBarcodeInput').value.trim().toUpperCase()||item.barcode;
   if(isNaN(nQty) || isNaN(nPrice)){ document.getElementById('editMsg').innerText="Type Qty and Price"; return; }
   document.getElementById('editMsg').innerText="⏳ Saving...";
-  fetch(SUPABASE_URL+"/rest/v1/products?id=eq."+item.id,{method:"PATCH",headers:HEADERS,body:JSON.stringify({quantity:nQty,price:nPrice,sell_price:nPrice,cost_price:nCost,reorder_at:nReorder,barcode:nBarcode})})
+  callProducts("update",{id:item.id,quantity:nQty,price:nPrice,sell_price:nPrice,cost_price:nCost,reorder_at:nReorder,barcode:nBarcode})
   .then(function(){ closeEdit(); alert("Saved! "+item.name+" Barcode "+nBarcode+" | Selling Price ₦"+nPrice+" Cost ₦"+nCost+" Reorder "+nReorder); load(); })
   .catch(function(e){ document.getElementById('editMsg').innerText="Error: "+e.message; });
 }
 function deleteProduct(index){
   var item=all[index]; if(!item) return;
   if(!confirm("Delete "+item.name+"?")) return;
-  fetch(SUPABASE_URL+"/rest/v1/products?id=eq."+item.id,{method:"DELETE",headers:HEADERS}).then(function(){ load(); });
+  callProducts("delete",{id:item.id}).then(function(){ load(); });
 }
 function getHiddenOrders(){ try{ return JSON.parse(localStorage.getItem('sp_hidden_orders')||'[]'); }catch(e){ return []; } }
 function loadOrders(){
@@ -617,10 +623,7 @@ async function clearOrders(){
 }
 function load(){
   document.getElementById('status').innerText="Loading from Supabase...";
-  var url=SUPABASE_URL+"/rest/v1/products?select=*&order=created_at.desc";
-  if(currentShop && !currentShop.isAdmin){ url += "&shop_id=eq."+currentShop.id; }
-  fetch(url,{headers:HEADERS})
-  .then(function(r){ if(!r.ok) throw new Error("Supabase "+r.status+" - Check RLS Policies"); return r.json(); })
+  callProducts("list",{})
   .then(function(data){
     all=data.map(function(x){ var sp=Number(x.price)||Number(x.sell_price)||Number(x.selling_price)||0; return {id:x.id,name:x.name,qty:Number(x.quantity)||0,price:sp,cost:Number(x.cost_price)||0,barcode:x.barcode||"SP-"+String(x.id).substring(0,6).toUpperCase(),category:x.category||"General",reorder:Number(x.reorder_at)||10,shop:x.shop_id||"Shop"}; });
     fixOldSales();
