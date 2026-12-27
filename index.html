@@ -658,7 +658,7 @@ function renderSmartReorder(){
 }
 function render(){
   var q=(document.getElementById('search').value||'').toLowerCase();
-  var list=all.filter(function(x){return x.name.toLowerCase().indexOf(q)>-1 || (x.category||"").toLowerCase().indexOf(q)>-1 || (x.barcode||"").toLowerCase().indexOf(q)>-1});
+  var list=all.filter(function(x){return matchesSearch(x,q);});
   document.getElementById('tItems').innerText=list.length;
   document.getElementById('tQty').innerText=list.reduce(function(a,b){return a+b.qty},0);
   var lowList=list.filter(function(x){return x.qty<=x.reorder});
@@ -671,10 +671,16 @@ function render(){
     document.getElementById('lowAlertText').innerText=lowList.map(function(x){return x.name+" ("+x.qty+" left, reorder at "+x.reorder+")"}).join(" • ");
   } else { document.getElementById('lowAlert').style.display='none'; }
   var html="";
-  for(var i=0;i<all.length;i++){ var x=all[i]; if(q && x.name.toLowerCase().indexOf(q)===-1 && (x.category||"").toLowerCase().indexOf(q)===-1 && (x.barcode||"").toLowerCase().indexOf(q)===-1) continue; html+="<tr><td>"+x.name+"</td><td>"+x.barcode+" <button class='smallBtn' onclick='showBarcode("+i+")'>Show</button></td><td>"+x.qty+"</td><td><b>₦"+x.price.toLocaleString()+"</b></td><td>₦"+(x.cost||0).toLocaleString()+"</td><td>"+x.category+"</td><td>"+x.reorder+"</td><td><span class=\"badge "+(x.qty<=x.reorder?'low':'ok')+"\">"+(x.qty<=x.reorder?'LOW - REORDER':'OK')+"</span></td><td><button class=\"smallBtn\" onclick=\"changeQty("+i+",-1)\">-</button><button class=\"smallBtn\" onclick=\"changeQty("+i+",1)\">+</button><button class=\"smallBtn\" style=\"background:#1e8449\" onclick=\"sellProduct("+i+")\">Sell</button><button class=\"smallBtn\" onclick=\"editQty("+i+")\">Edit</button><button class=\"smallBtn\" style=\"background:#c0392b\" onclick=\"deleteProduct("+i+")\">Delete</button></td></tr>"; }
+  for(var i=0;i<all.length;i++){ var x=all[i]; if(!matchesSearch(x,q)) continue; html+="<tr><td>"+x.name+"</td><td>"+x.barcode+" <button class='smallBtn' onclick='showBarcode("+i+")'>Show</button></td><td>"+x.qty+"</td><td><b>₦"+x.price.toLocaleString()+"</b></td><td>₦"+(x.cost||0).toLocaleString()+"</td><td>"+x.category+"</td><td>"+x.reorder+"</td><td><span class=\"badge "+(x.qty<=x.reorder?'low':'ok')+"\">"+(x.qty<=x.reorder?'LOW - REORDER':'OK')+"</span></td><td><button class=\"smallBtn\" onclick=\"changeQty("+i+",-1)\">-</button><button class=\"smallBtn\" onclick=\"changeQty("+i+",1)\">+</button><button class=\"smallBtn\" style=\"background:#1e8449\" onclick=\"sellProduct("+i+")\">Sell</button><button class=\"smallBtn\" onclick=\"editQty("+i+")\">Edit</button><button class=\"smallBtn\" style=\"background:#c0392b\" onclick=\"deleteProduct("+i+")\">Delete</button></td></tr>"; }
   document.getElementById('list').innerHTML=html||'<tr><td colspan="9">No items</td></tr>';
 }
 function filter(){ render(); }
+function matchesSearch(x,q){
+  if(!q) return true;
+  var words = q.trim().toLowerCase().split(/\s+/);
+  var hay = (x.name+" "+(x.category||"")+" "+(x.barcode||"")).toLowerCase().replace(/\s+/g," ");
+  return words.every(function(w){ return hay.indexOf(w) > -1; });
+}
 var savedShop=sessionStorage.getItem('sp_shop'); if(savedShop){ try{ currentShop=JSON.parse(savedShop); showDash(); }catch(e){} }
 </script>
 </body>
