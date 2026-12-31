@@ -3,7 +3,7 @@
 <html>
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>StockPilot - Full ERP/WMS + Expenses FIXED</title>
+<title>StockPilot - Full ERP/WMS + Expenses + Monthly Report</title>
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 <style>
 *{box-sizing:border-box} body{font-family:Arial;margin:0;background:#eef2f7}
@@ -38,7 +38,7 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 </head>
 <body>
 <div id="loginPage">
-<div class="top"><b>📦 StockPilot</b><br><small>SPIMS • Multi-Shop • Full ERP/WMS + Expenses</small></div>
+<div class="top"><b>📦 StockPilot</b><br><small>SPIMS • Multi-Shop • Full ERP/WMS + Monthly Report</small></div>
 <div class="wrap"><div class="loginBox">
 <h2>Login to Your Shop</h2>
 <input id="shop" placeholder="Shop ID - e.g STEVE123" autocomplete="off">
@@ -85,6 +85,8 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <div class="card" style="background:#e67e22;color:#fff"><small>📦 Pending Purchase Orders</small><h2 id="tPendingPO">0</h2><small id="tPendingPOAmt">₦0 waiting</small></div>
 <div class="card" style="background:#7d3c98;color:#fff"><small>💸 Expenses Today</small><h2 id="tExpToday">₦0</h2><small id="tExpAll">Expenses All Time: ₦0</small></div>
 <div class="card" style="background:#117a65;color:#fff"><small>✅ REAL Net Profit Today (Profit - Expenses)</small><h2 id="tNetToday">₦0</h2><small id="tNetAll">Net Profit All Time: ₦0</small></div>
+<div class="card" style="background:#0f2a4a;color:#fff"><small>📅 This Month - Sales</small><h2 id="tMonthSales">₦0</h2><small id="tMonthProfit">Net Profit This Month: ₦0</small></div>
+<div class="card" style="background:#6c3483;color:#fff"><small>🏆 Top Product This Month</small><h2 id="tMonthTop" style="font-size:20px">-</h2><small id="tMonthTopQty">-</small></div>
 </div>
 <div class="addBox">
 <b>➕ Add New Product</b>
@@ -105,7 +107,6 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 </div>
 <div class="addBox" style="border:2px solid #7d3c98">
 <b>💸 Expenses - Real Profit Calculator</b>
-<p style="font-size:13px;color:#555">Add money you spend for shop — transport, rent, fuel, salary, etc. Real Profit = Profit - Expenses.</p>
 <select id="expCategory">
 <option value="Transport">Transport</option>
 <option value="Rent">Rent</option>
@@ -201,6 +202,16 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <button onclick="load()" style="margin-top:10px">🔄 Refresh</button>
 <p id="status"></p>
 <table><thead><tr><th>Product</th><th>Location</th><th>Barcode</th><th>Qty</th><th>Selling Price</th><th>Cost</th><th>Category</th><th>Min Reorder</th><th>Status</th><th>Action</th></tr></thead><tbody id="list"></tbody></table>
+
+<!-- MONTHLY REPORT - NEW -->
+<div style="background:#fff;padding:15px;border-radius:12px;margin-top:25px;border:2px solid #0f2a4a">
+<b>📅 Monthly Report - Full Month Summary</b>
+<p style="font-size:13px;color:#555">See whole month at once: Sales, Profit, Expenses, Net Profit, Top Product. No need to add daily reports by hand.</p>
+<h3 id="monthTitle" style="color:#0f2a4a">This Month</h3>
+<table><thead><tr><th>Month</th><th>Sales Count</th><th>Revenue</th><th>Profit</th><th>Expenses</th><th>Net Profit</th><th>Top Product</th></tr></thead><tbody id="monthlyList"></tbody></table>
+<p id="noMonthly" style="text-align:center;color:#888">No monthly data yet</p>
+</div>
+
 <h3 style="margin-top:25px">📈 Daily Profit Report</h3>
 <table><thead><tr><th>Date</th><th>Sales</th><th>Revenue</th><th>Profit</th><th>Expenses</th><th>Net Profit</th></tr></thead><tbody id="profitList"></tbody></table>
 <h3 style="margin-top:25px">🧾 Sales History</h3>
@@ -297,6 +308,8 @@ var all=[], suppliersCache=[], currentShop=null, sellIndex=-1, editIndex=-1;
 function lagosDate(d){ var dt=d?new Date(d):new Date(); try{ return new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Lagos',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}).format(dt); }catch(e){ return dt.toLocaleString(); } }
 function lagosDay(d){ var dt=d?new Date(d):new Date(); try{ return new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Lagos',day:'2-digit',month:'short',year:'numeric'}).format(dt); }catch(e){ return dt.toDateString(); } }
 function lagosDayKey(d){ var dt=d?new Date(d):new Date(); try{ return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).format(dt); }catch(e){ return dt.toISOString().slice(0,10); } }
+function monthKeyFromDayKey(dayKey){ if(!dayKey) return ""; return dayKey.slice(0,7); }
+function monthLabel(monthKey){ if(!monthKey) return ""; var parts=monthKey.split("-"); var y=parts[0]; var m=parseInt(parts[1]); var names=["","January","February","March","April","May","June","July","August","September","October","November","December"]; return (names[m]||m)+" "+y; }
 function getSales(){ try{ return JSON.parse(localStorage.getItem('sp_sales')||'[]'); }catch(e){ return []; } }
 function saveSales(s){ localStorage.setItem('sp_sales',JSON.stringify(s)); }
 function getInvoices(){ try{ return JSON.parse(localStorage.getItem('sp_invoices')||'[]'); }catch(e){ return []; } }
@@ -305,6 +318,49 @@ function getExpenses(){ try{ return JSON.parse(localStorage.getItem('sp_expenses
 function saveExpenses(e){ localStorage.setItem('sp_expenses',JSON.stringify(e)); }
 function numFromEl(id){ var el=document.getElementById(id); if(!el) return 0; var v=el.innerText.replace(/[^0-9-]/g,''); return parseInt(v)||0; }
 function numFromSmall(id){ var el=document.getElementById(id); if(!el) return 0; var m=el.innerText.match(/₦([\d,]+)/); return m?parseInt(m[1].replace(/,/g,'')):0; }
+// MONTHLY REPORT - NEW
+function renderMonthlyReport(){
+  var sales=getSales(); var mySales=currentShop&&!currentShop.isAdmin?sales.filter(function(s){return s.shop===currentShop.id}):sales;
+  var exps=getExpenses(); var myExps=currentShop&&!currentShop.isAdmin?exps.filter(function(x){return x.shop===currentShop.id}):exps;
+  var byMonth={};
+  mySales.forEach(function(s){
+    var dk=s.dayKey||(s.dateISO?lagosDayKey(s.dateISO):""); var mk=monthKeyFromDayKey(dk); if(!mk) return;
+    if(!byMonth[mk]) byMonth[mk]={label:monthLabel(mk),count:0,total:0,profit:0,exp:0,products:{}};
+    byMonth[mk].count++; byMonth[mk].total+=s.total||0; byMonth[mk].profit+=(typeof s.profit==="number"?s.profit:calcProfit(s.price,s.cost,s.qty));
+    var pn=s.name||"Unknown"; byMonth[mk].products[pn]=(byMonth[mk].products[pn]||0)+(s.qty||0);
+  });
+  myExps.forEach(function(e){
+    var dk=e.dayKey||(e.dateISO?lagosDayKey(e.dateISO):""); var mk=monthKeyFromDayKey(dk); if(!mk) return;
+    if(!byMonth[mk]) byMonth[mk]={label:monthLabel(mk),count:0,total:0,profit:0,exp:0,products:{}};
+    byMonth[mk].exp+=e.amount||0;
+  });
+  var keys=Object.keys(byMonth).sort().reverse();
+  if(keys.length===0){ document.getElementById('monthlyList').innerHTML=""; document.getElementById('noMonthly').style.display='block'; return; }
+  document.getElementById('noMonthly').style.display='none';
+  var html="";
+  keys.forEach(function(k){
+    var m=byMonth[k]; var net=m.profit-m.exp;
+    var top="-"; var topQty=0; for(var p in m.products){ if(m.products[p]>topQty){ topQty=m.products[p]; top=p; } }
+    html+="<tr><td><b>"+m.label+"</b></td><td>"+m.count+"</td><td>₦"+m.total.toLocaleString()+"</td><td>₦"+m.profit.toLocaleString()+"</td><td>₦"+m.exp.toLocaleString()+"</td><td><b style='color:"+(net>=0?"#1e8449":"#c0392b")+"'>₦"+net.toLocaleString()+"</b></td><td>"+top+" ("+topQty+" sold)</td></tr>";
+  });
+  document.getElementById('monthlyList').innerHTML=html;
+  // This month cards
+  var curMonth=lagosDayKey(new Date()).slice(0,7);
+  var cm=byMonth[curMonth];
+  if(cm){
+    document.getElementById('tMonthSales').innerText="₦"+cm.total.toLocaleString();
+    document.getElementById('tMonthProfit').innerText="Net Profit This Month: ₦"+(cm.profit-cm.exp).toLocaleString()+" | Expenses: ₦"+cm.exp.toLocaleString()+" | "+cm.count+" sales";
+    var top2="-"; var q2=0; for(var p2 in cm.products){ if(cm.products[p2]>q2){ q2=cm.products[p2]; top2=p2; } }
+    document.getElementById('tMonthTop').innerText=top2;
+    document.getElementById('tMonthTopQty').innerText=q2+" sold this month";
+    document.getElementById('monthTitle').innerText=monthLabel(curMonth)+" - "+cm.count+" sales";
+  } else {
+    document.getElementById('tMonthSales').innerText="₦0";
+    document.getElementById('tMonthProfit').innerText="Net Profit This Month: ₦0";
+    document.getElementById('tMonthTop').innerText="-";
+    document.getElementById('tMonthTopQty').innerText="-";
+  }
+}
 function addExpense(){
   var cat=document.getElementById('expCategory').value;
   var amt=parseFloat(document.getElementById('expAmount').value)||0;
@@ -335,10 +391,8 @@ function renderExpenses(){
   var allExp=mine.reduce(function(a,b){return a+b.amount},0);
   var el=document.getElementById('tExpToday'); if(el) el.innerText="₦"+todayExp.toLocaleString();
   var el2=document.getElementById('tExpAll'); if(el2) el2.innerText="Expenses All Time: ₦"+allExp.toLocaleString();
-  // FIXED: Use profit already calculated and shown in cards, no recalculate from sales
   var profitToday=numFromEl('tProfitToday');
   var profitAll=numFromSmall('tProfitAll');
-  // If profit cards never set yet, fallback to sales calc
   if(profitToday===0 && profitAll===0){
     var sales=getSales(); var mySales=currentShop&&!currentShop.isAdmin?sales.filter(function(s){return s.shop===currentShop.id}):sales;
     var tS=mySales.filter(function(s){ var k=s.dayKey||(s.dateISO?lagosDayKey(s.dateISO):""); return k===todayKey; });
@@ -680,7 +734,7 @@ function showDash(){
     var pending=getAllShops().filter(function(x){return x.status==="Pending"});
     document.getElementById('pendingBox').innerHTML = pending.length ? "<hr><b>⏳ Pending Approvals</b><br>"+pending.map(function(r){return r.name+" ("+r.id+") <button onclick=\"approveShop('"+r.id+"')\" style=\"padding:5px 10px\">Approve</button><br>"}).join('') : "<p>No pending shops</p>";
   }
-  load(); renderSales(); loadSuppliers(); renderPurchases(); loadOrders(); renderInvoices(); renderPOs(); renderLocations(); renderDebtors(); renderCounts(); renderExpenses(); updateERPStats(); setTimeout(function(){ renderSales(); renderExpenses(); },300);
+  load(); renderSales(); loadSuppliers(); renderPurchases(); loadOrders(); renderInvoices(); renderPOs(); renderLocations(); renderDebtors(); renderCounts(); renderExpenses(); renderMonthlyReport(); updateERPStats(); setTimeout(function(){ renderSales(); renderExpenses(); renderMonthlyReport(); },300);
 }
 function approveShop(id){ var savedShops=JSON.parse(localStorage.getItem('sp_new_shops')||'[]'); var f=null; for(var i=0;i<savedShops.length;i++){ if(savedShops[i].id===id) f=savedShops[i]; } if(f){ f.status="Active"; localStorage.setItem('sp_new_shops',JSON.stringify(savedShops)); alert(id+" Approved!"); showDash(); } }
 function logout(){ sessionStorage.removeItem('sp_shop'); location.reload(); }
@@ -825,7 +879,7 @@ function renderSales(){
   var html="";
   for(var i=0;i<mySales.length;i++){ var s=mySales[i]; var disp = s.dateISO ? lagosDate(s.dateISO) : (s.date||"-"); var pr=(typeof s.profit==="number"?s.profit:calcProfit(s.price,s.cost,s.qty)); html+="<tr><td>"+disp+"</td><td>"+(s.customer||"Walk-in Customer")+"</td><td>"+s.name+"</td><td>"+s.qty+"</td><td>₦"+s.price.toLocaleString()+"</td><td>₦"+(s.cost||0).toLocaleString()+"</td><td><b>₦"+s.total.toLocaleString()+"</b></td><td>₦"+pr.toLocaleString()+"</td></tr>"; }
   document.getElementById('salesList').innerHTML=html;
-  renderExpenses();
+  renderExpenses(); renderMonthlyReport();
 }
 function clearSales(){
   if(!confirm("Clear all sales history?")) return;
