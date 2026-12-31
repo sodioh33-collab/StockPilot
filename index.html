@@ -153,30 +153,4 @@ function loadOrders(){document.getElementById('ordersStatus').innerText="Loading
 async function deleteOneOrder(id){if(!confirm("Delete this one order?"))return;try{var r=await fetch(SUPABASE_URL+"/rest/v1/orders?id=eq."+id,{method:"DELETE",headers:HEADERS});if(!r.ok)throw new Error("block delete")}catch(e){var h=getHiddenOrders();if(h.indexOf(String(id))===-1)h.push(String(id));localStorage.setItem('sp_hidden_orders',JSON.stringify(h))}loadOrders()}
 async function clearOrders(){if(!confirm("Clear all orders?"))return;document.getElementById('ordersStatus').innerText="Clearing...";try{var list=window._lastOrders||[];for(var i=0;i<list.length;i++){await fetch(SUPABASE_URL+"/rest/v1/orders?id=eq."+list[i].id,{method:"DELETE",headers:HEADERS})}var h=getHiddenOrders();list.forEach(function(o){if(h.indexOf(String(o.id))===-1)h.push(String(o.id))});localStorage.setItem('sp_hidden_orders',JSON.stringify(h));document.getElementById('ordersStatus').innerText="✅ Orders cleared!";loadOrders()}catch(e){document.getElementById('ordersStatus').innerText="Error: "+e.message}}
 var savedShop=sessionStorage.getItem('sp_shop');if(savedShop){try{currentShop=JSON.parse(savedShop);showDash()}catch(e){}}
-// STAFF - PASTE FOR BOTTOM ONLY
-var currentStaff = null;
-function getStaff(){ return [{id:"MANAGER1",pass:"1111",name:"Test Manager",role:"Manager"},{id:"CASHIER1",pass:"2222",name:"Test Cashier",role:"Cashier"}]; }
-var oldLogin = doLogin;
-async function doLogin(){
-  var s=document.getElementById('shop').value.trim().toUpperCase();
-  var p=document.getElementById('pass').value.trim();
-  var st=getStaff().find(function(x){return x.id===s && x.pass===p});
-  if(st){
-    currentStaff=st;
-    currentShop={id:"STEVE123",name:"STEVE123",status:"Active",isAdmin:false};
-    sessionStorage.setItem('sp_staff',JSON.stringify(st));
-    sessionStorage.setItem('sp_shop',JSON.stringify(currentShop));
-    showDash();
-    setTimeout(function(){
-      document.getElementById('shopLabel').innerText=st.name+" ("+st.role+") • STEVE123";
-      if(st.role==="Cashier"){
-        document.querySelectorAll('.card').forEach(function(c){
-          if(c.innerText.includes("Profit")||c.innerText.includes("Cash in Hand")||c.innerText.includes("Cash Book")||c.innerText.includes("Expenses")){c.style.display='none';}
-        });
-      }
-    },600);
-    return;
-  }
-  return oldLogin();
-}
 </script></body></html>
