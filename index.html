@@ -3,7 +3,7 @@
 <html>
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>StockPilot - Supabase</title>
+<title>StockPilot - Full ERP/WMS</title>
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 <style>
 *{box-sizing:border-box} body{font-family:Arial;margin:0;background:#eef2f7}
@@ -25,19 +25,20 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 .addBox input,.addBox select{margin:5px 0}
 .flex{display:flex;gap:8px} .flex input,.flex select{flex:1}
 .modal{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;z-index:99}
-.modalBox{background:#fff;width:90%;max-width:380px;padding:20px;border-radius:15px;text-align:center;max-height:90vh;overflow:auto}
+.modalBox{background:#fff;width:90%;max-width:420px;padding:20px;border-radius:15px;text-align:center;max-height:90vh;overflow:auto}
 .receipt{border:2px dashed #333;padding:15px;text-align:left;font-family:monospace}
 .receipt h3{text-align:center;margin:5px 0}
 .receipt hr{border-top:1px dashed #333}
 .lowAlert{background:#fde2e2;border:2px solid #c0392b;color:#c0392b;padding:15px;border-radius:12px;margin-bottom:15px;display:none;font-weight:bold}
 .barcodeBox{background:#fff;padding:10px;border-radius:10px;text-align:center}
 .infoBox{background:#fff3cd;padding:10px;border-radius:8px;margin:8px 0;font-size:14px}
+.invoiceBox{background:#fff;padding:15px;border-radius:12px;margin-top:15px;text-align:left}
 @media print{ body *{visibility:hidden} #receiptModal, #receiptModal *{visibility:visible} #receiptModal{display:flex!important;position:absolute;top:0;left:0;right:0;background:#fff} #receiptModal button{display:none!important} }
 </style>
 </head>
 <body>
 <div id="loginPage">
-<div class="top"><b>📦 StockPilot</b><br><small>SPIMS • Multi-Shop • Supabase</small></div>
+<div class="top"><b>📦 StockPilot</b><br><small>SPIMS • Multi-Shop • Full ERP/WMS</small></div>
 <div class="wrap"><div class="loginBox">
 <h2>Login to Your Shop</h2>
 <input id="shop" placeholder="Shop ID - e.g STEVE123" autocomplete="off">
@@ -71,6 +72,21 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <div id="smartList">Loading...</div>
 </div>
 <div id="adminBox" style="display:none;background:#fff;padding:15px;border-radius:12px;margin-bottom:15px"><b>👑 Admin - All Shops</b><p id="shopList"></p><div id="pendingBox"></div></div>
+
+<!-- ERP DASHBOARD CARDS -->
+<div class="cards">
+<div class="card" style="background:#0f2a4a;color:#fff"><small>Total Products Value (Selling Price)</small><h2 id="totalMoney">₦0</h2></div>
+<div class="card" style="background:#1e8449;color:#fff"><small>Total Products</small><h2 id="tItems">-</h2></div>
+<div class="card"><small>Total Quantity</small><h2 id="tQty">-</h2></div>
+<div class="card"><small>Need Reorder</small><h2 id="tLow">-</h2></div>
+<div class="card"><small>Items OK</small><h2 id="tOk">-</h2></div>
+<div class="card" style="background:#ffcc00;color:#000"><small>💰 Total Sales Today</small><h2 id="tSalesToday">₦0</h2><small id="tSalesCount">0 sales today</small></div>
+<div class="card" style="background:#6c3483;color:#fff"><small>💰 Total Sales All Time</small><h2 id="tSalesAll">₦0</h2></div>
+<div class="card" style="background:#2980b9;color:#fff"><small>📈 Profit Today</small><h2 id="tProfitToday">₦0</h2><small id="tProfitAll">Profit All Time: ₦0</small></div>
+<div class="card" style="background:#c0392b;color:#fff"><small>💳 Total Money Customers Dey Owe You</small><h2 id="tOwing">₦0</h2><small id="tOwingCount">0 debtors</small></div>
+<div class="card" style="background:#e67e22;color:#fff"><small>📦 Pending Purchase Orders</small><h2 id="tPendingPO">0</h2><small id="tPendingPOAmt">₦0 waiting</small></div>
+</div>
+
 <div class="addBox">
 <b>➕ Add New Product</b>
 <input id="newName" placeholder="Product Name - e.g Milk">
@@ -84,12 +100,39 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <input id="newCategory" placeholder="Category - e.g Drinks">
 <input id="newBarcode" placeholder="Barcode - leave empty to auto-generate">
 </div>
+<select id="newLocation"><option value="Main Warehouse">Main Warehouse</option></select>
 <button onclick="addProduct()" style="width:100%">Add Product</button>
 <p id="addMsg" class="okmsg"></p>
 </div>
+
+<!-- 1. LOCATIONS / BINS - WMS -->
+<div class="addBox" style="border:2px solid #2980b9">
+<b>📍 Locations / Bins - WMS - Where Product Dey?</b>
+<p style="font-size:13px;color:#555">E.g Main Warehouse, Shelf A, Shelf B, Store Room. Assign product to location when you add am.</p>
+<input id="locName" placeholder="New Location - e.g Shelf A">
+<button onclick="addLocation()" style="width:100%;background:#2980b9">Add Location</button>
+<p id="locMsg" class="okmsg"></p>
+<table style="margin-top:10px"><thead><tr><th>Location</th><th>Products Inside</th><th>Action</th></tr></thead><tbody id="locList"></tbody></table>
+</div>
+
+<!-- 2. PURCHASE ORDER - ERP -->
+<div class="addBox" style="border:2px solid #e67e22">
+<b>📦 Purchase Order - Order Before Goods Arrive</b>
+<p style="font-size:13px;color:#555">Create order to supplier first. E go show PENDING. When goods arrive, press Received - stock go increase automatically.</p>
+<select id="poSupplier"><option value="">Choose Supplier...</option></select>
+<select id="poProduct"><option value="">Choose Product...</option></select>
+<div class="flex">
+<input id="poQty" type="number" placeholder="Qty you order - e.g 100">
+<input id="poCost" type="number" placeholder="Cost per one - e.g 400">
+</div>
+<button onclick="createPO()" style="width:100%;background:#e67e22">Create Purchase Order</button>
+<p id="poMsg" class="okmsg"></p>
+<table style="margin-top:10px"><thead><tr><th>PO No</th><th>Date</th><th>Supplier</th><th>Product</th><th>Qty</th><th>Total</th><th>Status</th><th>Action</th></tr></thead><tbody id="poList"></tbody></table>
+<p id="noPO" style="text-align:center;color:#888">No purchase order yet</p>
+</div>
+
 <div class="addBox">
 <b>🚚 Suppliers — You fit change anytime</b>
-<p style="font-size:13px;color:#555">For now na Alhaji Musa, but you fit add another supplier anytime. Restock go let you choose.</p>
 <input id="supName" placeholder="Supplier Name - e.g Alhaji Musa" value="Alhaji Musa">
 <div class="flex">
 <input id="supPhone" placeholder="Phone - e.g 0803...">
@@ -102,8 +145,8 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <p id="noSup" style="text-align:center;color:#888">No supplier yet</p>
 </div>
 <div class="addBox">
-<b>🛒 Purchase / Restock From Supplier</b>
-<p style="font-size:13px;color:#555">Choose supplier, choose product, e go increase your qty automatically. You fit also change Selling Price and Minimum Reorder here.</p>
+<b>🛒 Purchase / Restock From Supplier (Direct)</b>
+<p style="font-size:13px;color:#555">If goods don already arrive and you no create PO, use this one - e go increase stock sharp.</p>
 <select id="purSupplier"><option value="">Choose Supplier...</option></select>
 <select id="purProduct"><option value="">Choose Product...</option></select>
 <div id="restockInfo" class="infoBox">Select product to see Selling Price, Cost Price and Minimum Stock</div>
@@ -115,7 +158,6 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <input id="purSell" type="number" placeholder="Selling Price per one - e.g 500">
 <input id="purReorder" type="number" placeholder="Minimum Reorder At - e.g 10">
 </div>
-<p style="font-size:12px;color:#555">Selling Price + Minimum Reorder wey you put here go save for that product.</p>
 <button onclick="addPurchase()" style="width:100%;background:#2980b9">Record Purchase ✅</button>
 <p id="purMsg" class="okmsg"></p>
 <h3 style="margin-top:15px">🧾 Purchase History</h3>
@@ -123,16 +165,21 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <table style="margin-top:10px"><thead><tr><th>Date</th><th>Supplier</th><th>Product</th><th>Qty</th><th>Cost</th><th>Selling</th><th>Min Reorder</th><th>Total Spent</th></tr></thead><tbody id="purList"></tbody></table>
 <p id="noPur" style="text-align:center;color:#888">No purchase yet</p>
 </div>
-<div class="cards">
-<div class="card" style="background:#0f2a4a;color:#fff"><small>Total Products Value (Selling Price)</small><h2 id="totalMoney">₦0</h2></div>
-<div class="card" style="background:#1e8449;color:#fff"><small>Total Products</small><h2 id="tItems">-</h2></div>
-<div class="card"><small>Total Quantity</small><h2 id="tQty">-</h2></div>
-<div class="card"><small>Need Reorder</small><h2 id="tLow">-</h2></div>
-<div class="card"><small>Items OK</small><h2 id="tOk">-</h2></div>
-<div class="card" style="background:#ffcc00;color:#000"><small>💰 Total Sales Today</small><h2 id="tSalesToday">₦0</h2><small id="tSalesCount">0 sales today</small></div>
-<div class="card" style="background:#6c3483;color:#fff"><small>💰 Total Sales All Time</small><h2 id="tSalesAll">₦0</h2></div>
-<div class="card" style="background:#2980b9;color:#fff"><small>📈 Profit Today</small><h2 id="tProfitToday">₦0</h2><small id="tProfitAll">Profit All Time: ₦0</small></div>
+
+<!-- 3. STOCK COUNT - WMS -->
+<div class="addBox" style="border:2px solid #1e8449">
+<b>🔢 Stock Count / Adjustment - WMS</b>
+<p style="font-size:13px;color:#555">Count for shop, if e no match app, correct am. E go save reason so you fit trace am.</p>
+<select id="countProduct"><option value="">Choose Product to Count...</option></select>
+<div class="flex">
+<input id="countQty" type="number" placeholder="Real Qty you count for shop - e.g 45">
+<select id="countReason"><option value="Miscount">Miscount</option><option value="Damage">Damage / Broken</option><option value="Theft / Loss">Theft / Loss</option><option value="Expired">Expired</option><option value="Found Extra">Found Extra</option></select>
 </div>
+<button onclick="doStockCount()" style="width:100%;background:#1e8449">Adjust Stock ✅</button>
+<p id="countMsg" class="okmsg"></p>
+<table style="margin-top:10px"><thead><tr><th>Date</th><th>Product</th><th>Old Qty</th><th>New Qty</th><th>Difference</th><th>Reason</th></tr></thead><tbody id="countList"></tbody></table>
+</div>
+
 <div style="background:#fff;padding:15px;border-radius:12px;margin-top:15px">
 <b>📷 Scan / Type Barcode to Sell Fast</b>
 <input id="barcodeScan" placeholder="Scan barcode here or type e.g SP-123456 and press Enter" onkeydown="if(event.key==='Enter') scanBarcode()">
@@ -142,13 +189,33 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <input id="search" placeholder="🔍 Search by name, category or barcode..." oninput="filter()" style="margin-top:10px">
 <button onclick="load()" style="margin-top:10px">🔄 Refresh</button>
 <p id="status"></p>
-<table><thead><tr><th>Product</th><th>Barcode</th><th>Qty</th><th>Selling Price</th><th>Cost</th><th>Category</th><th>Min Reorder</th><th>Status</th><th>Action</th></tr></thead><tbody id="list"></tbody></table>
+<table><thead><tr><th>Product</th><th>Location</th><th>Barcode</th><th>Qty</th><th>Selling Price</th><th>Cost</th><th>Category</th><th>Min Reorder</th><th>Status</th><th>Action</th></tr></thead><tbody id="list"></tbody></table>
 <h3 style="margin-top:25px">📈 Daily Profit Report</h3>
 <table><thead><tr><th>Date</th><th>Sales</th><th>Revenue</th><th>Profit</th></tr></thead><tbody id="profitList"></tbody></table>
 <h3 style="margin-top:25px">🧾 Sales History</h3>
 <button onclick="clearSales()" style="background:#c0392b">Clear History</button>
 <table style="margin-top:10px"><thead><tr><th>Date / Time</th><th>Customer</th><th>Product</th><th>Qty</th><th>Selling Price</th><th>Cost</th><th>Total</th><th>Profit</th></tr></thead><tbody id="salesList"></tbody></table>
 <p id="noSales" style="text-align:center;color:#888">No sales yet</p>
+
+<div class="invoiceBox">
+<b>🧾 Invoice History - ERP Invoice</b>
+<p style="font-size:13px;color:#555">Every sale go generate invoice automatically with VAT, Discount, Paid and Balance.</p>
+<button onclick="renderInvoices()" style="background:#6c3483">🔄 Refresh Invoices</button>
+<button onclick="clearInvoices()" style="background:#c0392b">Clear Invoices</button>
+<table style="margin-top:10px"><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Product</th><th>Qty</th><th>Total</th><th>VAT</th><th>Paid</th><th>Balance</th><th>Status</th><th>Action</th></tr></thead><tbody id="invoiceList"></tbody></table>
+<p id="noInvoices" style="text-align:center;color:#888">No invoices yet - Sell something to generate invoice</p>
+</div>
+
+<!-- 4. DEBTORS / OWING LIST - ERP -->
+<div class="invoiceBox" style="border:2px solid #c0392b">
+<b>💳 Customer Owing List - Debtors - ERP</b>
+<p style="font-size:13px;color:#555">All customers wey never pay full, for one place. Press Collect Payment when dem pay.</p>
+<h3 id="totalOwingText" style="color:#c0392b">Total Owing: ₦0</h3>
+<button onclick="renderDebtors()" style="background:#c0392b">🔄 Refresh Debtors</button>
+<table style="margin-top:10px"><thead><tr><th>Invoice</th><th>Customer</th><th>Product</th><th>Total</th><th>Paid</th><th>Balance Owing</th><th>Date</th><th>Action</th></tr></thead><tbody id="debtorList"></tbody></table>
+<p id="noDebtors" style="text-align:center;color:#888">No body dey owe you ✅</p>
+</div>
+
 <div style="background:#fff;padding:15px;border-radius:12px;margin-top:15px">
 <b>🧾 Customer Orders - From Telegram Bot</b>
 <button onclick="loadOrders()" style="margin-left:10px">🔄 Refresh Orders</button>
@@ -167,9 +234,22 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <input id="sellPriceInput" type="number" value="500" min="0" oninput="updateSellTotal()">
 <p>How many you sell?</p>
 <input id="sellQtyInput" type="number" value="1" min="1" oninput="updateSellTotal()">
+<div style="text-align:left;background:#f8f9fa;padding:12px;border-radius:10px;margin-top:10px">
+<label style="font-weight:bold">VAT (7.5%)?</label><br>
+<select id="sellVatInput" onchange="updateSellTotal()">
+<option value="off" selected>OFF - Small Customer (No VAT)</option>
+<option value="on">ON - Company / Big Customer (+7.5%)</option>
+</select>
+<p style="font-size:13px;color:#555;margin:8px 0 0">Discount ₦ (optional):</p>
+<input id="sellDiscountInput" type="number" value="0" min="0" oninput="updateSellTotal()" placeholder="0">
+<p style="font-size:13px;color:#555;margin:8px 0 0">Amount Customer Pay:</p>
+<input id="sellPaidInput" type="number" value="" placeholder="Leave empty = Full Payment" oninput="updateSellTotal()">
+<p id="sellVatText" style="font-size:13px;color:#555"></p>
+<p id="sellBalanceText" style="font-weight:bold"></p>
+</div>
 <p id="sellTotalText" style="font-weight:bold;font-size:19px">Total: ₦0</p>
 <p id="sellProfitText" style="font-weight:bold;color:#2980b9">Profit: ₦0</p>
-<button onclick="confirmSell()" style="width:100%;background:#1e8449">Confirm Sell ✅</button>
+<button onclick="confirmSell()" style="width:100%;background:#1e8449">Confirm Sell + Generate Invoice ✅</button>
 <button onclick="closeSell()" style="width:100%;background:#ccc;color:#000;margin-top:8px">Cancel</button>
 <p id="sellMsg" class="err"></p>
 </div></div>
@@ -191,18 +271,9 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <button onclick="closeBarcode()" style="width:100%;background:#0f2a4a">Close</button>
 </div></div>
 <div id="receiptModal" class="modal"><div class="modalBox">
-<div class="receipt" id="receiptBox">
-<h3>📦 StockPilot</h3>
-<p style="text-align:center;margin:0" id="receiptShop"></p>
-<p style="text-align:center;margin:0" id="receiptDate"></p><hr>
-<p id="receiptCustomer" style="font-weight:bold"></p>
-<p id="receiptItem"></p><p id="receiptQty"></p><p id="receiptPrice"></p><hr>
-<h3 id="receiptTotal"></h3>
-<p style="text-align:center">Thank you for buying! 🙏</p>
-<p style="text-align:center;font-size:11px">Powered by StockPilot</p>
-<svg id="receiptBarcode" style="width:100%"></svg>
-</div>
-<button onclick="printReceipt()" style="width:100%;background:#0f2a4a;margin-top:12px">🖨️ Print Receipt</button>
+<div class="receipt" id="receiptBox"></div>
+<button onclick="shareInvoiceWhatsApp()" style="width:100%;background:#25D366;margin-top:12px">📲 Share Invoice for WhatsApp</button>
+<button onclick="printReceipt()" style="width:100%;background:#0f2a4a;margin-top:8px">🖨️ Print Invoice</button>
 <button onclick="closeReceipt()" style="width:100%;background:#1e8449;margin-top:8px">Done ✅</button>
 </div></div>
 <script>
@@ -223,14 +294,156 @@ function lagosDay(d){ var dt=d?new Date(d):new Date(); try{ return new Intl.Date
 function lagosDayKey(d){ var dt=d?new Date(d):new Date(); try{ return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).format(dt); }catch(e){ return dt.toISOString().slice(0,10); } }
 function getSales(){ try{ return JSON.parse(localStorage.getItem('sp_sales')||'[]'); }catch(e){ return []; } }
 function saveSales(s){ localStorage.setItem('sp_sales',JSON.stringify(s)); }
+function getInvoices(){ try{ return JSON.parse(localStorage.getItem('sp_invoices')||'[]'); }catch(e){ return []; } }
+function saveInvoices(inv){ localStorage.setItem('sp_invoices',JSON.stringify(inv)); }
+// NEW ERP/WMS HELPERS
+function getPOs(){ try{ return JSON.parse(localStorage.getItem('sp_pos')||'[]'); }catch(e){ return []; } }
+function savePOs(p){ localStorage.setItem('sp_pos',JSON.stringify(p)); }
+function getLocs(){ try{ var l=JSON.parse(localStorage.getItem('sp_locations')||'[]'); if(l.length===0) l=["Main Warehouse","Shelf A","Shelf B","Store Room"]; return l; }catch(e){ return ["Main Warehouse","Shelf A","Shelf B","Store Room"]; } }
+function saveLocs(l){ localStorage.setItem('sp_locations',JSON.stringify(l)); }
+function getProdLoc(){ try{ return JSON.parse(localStorage.getItem('sp_prod_loc')||'{}'); }catch(e){ return {}; } }
+function saveProdLoc(m){ localStorage.setItem('sp_prod_loc',JSON.stringify(m)); }
+function getCounts(){ try{ return JSON.parse(localStorage.getItem('sp_counts')||'[]'); }catch(e){ return []; } }
+function saveCounts(c){ localStorage.setItem('sp_counts',JSON.stringify(c)); }
+function renderLocations(){
+  var locs=getLocs(); var map=getProdLoc();
+  var locSel=document.getElementById('newLocation'); if(locSel){ locSel.innerHTML=locs.map(function(l){return '<option value="'+l+'">'+l+'</option>'}).join(''); }
+  var html=""; locs.forEach(function(l){
+    var count=all.filter(function(p){ return (map[p.name]||"Main Warehouse")===l; }).length;
+    html+="<tr><td><b>"+l+"</b></td><td>"+count+" products</td><td><button class='smallBtn' style='background:#c0392b' onclick='deleteLocation(\""+l+"\")'>Delete</button></td></tr>";
+  });
+  document.getElementById('locList').innerHTML=html;
+}
+function addLocation(){
+  var n=document.getElementById('locName').value.trim(); if(!n){ document.getElementById('locMsg').innerText="❌ Type location name"; return; }
+  var locs=getLocs(); if(locs.indexOf(n)>-1){ document.getElementById('locMsg').innerText="⚠️ Location don already dey"; return; }
+  locs.push(n); saveLocs(locs); document.getElementById('locName').value=""; document.getElementById('locMsg').innerText="✅ Location Added: "+n; renderLocations(); renderProductDropdowns();
+}
+function deleteLocation(name){
+  if(!confirm("Delete "+name+"? Products inside go move to Main Warehouse.")) return;
+  var locs=getLocs().filter(function(l){return l!==name}); saveLocs(locs);
+  var map=getProdLoc(); for(var k in map){ if(map[k]===name) map[k]="Main Warehouse"; } saveProdLoc(map);
+  renderLocations(); render();
+}
+function renderProductDropdowns(){
+  var poProd=document.getElementById('poProduct'); if(poProd){ var cur=poProd.value; poProd.innerHTML='<option value="">Choose Product...</option>'+all.map(function(p,i){return '<option value="'+i+'">'+p.name+' (You get '+p.qty+')</option>'}).join(''); if(cur!=="") poProd.value=cur; }
+  var poSup=document.getElementById('poSupplier'); if(poSup){ var sups=getSuppliers(); var vis=currentShop&&!currentShop.isAdmin?sups.filter(function(s){return s.shop===currentShop.id}):sups; poSup.innerHTML='<option value="">Choose Supplier...</option>'+vis.map(function(s){return '<option value="'+s.name+'">'+s.name+'</option>'}).join(''); }
+  var cnt=document.getElementById('countProduct'); if(cnt){ var cur2=cnt.value; cnt.innerHTML='<option value="">Choose Product to Count...</option>'+all.map(function(p,i){return '<option value="'+i+'">'+p.name+' (App says '+p.qty+')</option>'}).join(''); if(cur2!=="") cnt.value=cur2; }
+}
+function createPO(){
+  var sup=document.getElementById('poSupplier').value; var idx=document.getElementById('poProduct').value;
+  var q=parseFloat(document.getElementById('poQty').value)||0; var c=parseFloat(document.getElementById('poCost').value)||0;
+  if(!sup){ document.getElementById('poMsg').innerText="❌ Choose Supplier"; return; }
+  if(idx===""){ document.getElementById('poMsg').innerText="❌ Choose Product"; return; }
+  if(q<=0||c<=0){ document.getElementById('poMsg').innerText="❌ Type Qty and Cost"; return; }
+  var prod=all[parseInt(idx)];
+  var pos=getPOs(); var po={id:"PO-"+String(Date.now()).slice(-6),shop:currentShop.id,supplier:sup,product:prod.name,prodId:prod.id,qty:q,cost:c,total:q*c,status:"PENDING",date:lagosDate(new Date()),dateISO:new Date().toISOString()};
+  pos.unshift(po); savePOs(pos); document.getElementById('poMsg').innerText="✅ PO Created: "+po.id+" - "+prod.name+" x "+q+" from "+sup+" - Waiting for delivery"; document.getElementById('poQty').value=""; document.getElementById('poCost').value=""; renderPOs(); updateERPStats();
+}
+function renderPOs(){
+  var pos=getPOs(); var mine=currentShop&&!currentShop.isAdmin?pos.filter(function(p){return p.shop===currentShop.id}):pos;
+  if(mine.length===0){ document.getElementById('poList').innerHTML=""; document.getElementById('noPO').style.display='block'; return; }
+  document.getElementById('noPO').style.display='none';
+  var html=""; mine.forEach(function(po){
+    var idx=pos.indexOf(po);
+    var btn = po.status==="PENDING" ? "<button class='smallBtn' style='background:#1e8449' onclick='receivePO("+idx+")'>Received ✅</button> <button class='smallBtn' style='background:#c0392b' onclick='cancelPO("+idx+")'>Cancel</button>" : "-";
+    html+="<tr><td><b>"+po.id+"</b></td><td>"+po.date+"</td><td>"+po.supplier+"</td><td>"+po.product+"</td><td>"+po.qty+"</td><td>₦"+po.total.toLocaleString()+"</td><td><span class='badge "+(po.status==='PENDING'?'low':'ok')+"'>"+po.status+"</span></td><td>"+btn+"</td></tr>";
+  });
+  document.getElementById('poList').innerHTML=html;
+}
+async function receivePO(idx){
+  var pos=getPOs(); var po=pos[idx]; if(!po||po.status!=="PENDING") return;
+  if(!confirm("Goods don arrive for "+po.product+" x "+po.qty+"? Stock go increase.")) return;
+  var prod=null; for(var i=0;i<all.length;i++){ if(all[i].name===po.product) prod=all[i]; }
+  if(!prod){ alert("Product no longer dey"); return; }
+  try{
+    await callProducts("update",{id:prod.id,quantity:prod.qty+po.qty,cost_price:po.cost});
+    po.status="RECEIVED"; savePOs(pos);
+    var purs=getPurchases(); purs.unshift({shop:currentShop.id,supplier:po.supplier,product:po.product,qty:po.qty,cost:po.cost,sell:prod.price,reorder:prod.reorder,total:po.total,date:lagosDate(new Date()),dateISO:new Date().toISOString()}); savePurchases(purs); renderPurchases();
+    renderPOs(); updateERPStats(); load(); alert("✅ Received! "+po.product+" now "+(prod.qty+po.qty));
+  }catch(e){ alert("Error: "+e.message); }
+}
+function cancelPO(idx){ var pos=getPOs(); if(!confirm("Cancel this PO?")) return; pos[idx].status="CANCELLED"; savePOs(pos); renderPOs(); updateERPStats(); }
+function renderDebtors(){
+  var invs=getInvoices(); var mine=currentShop&&!currentShop.isAdmin?invs.filter(function(x){return x.shop===currentShop.id}):invs;
+  var debtors=mine.filter(function(x){return x.balance>0});
+  var total=debtors.reduce(function(a,b){return a+b.balance},0);
+  document.getElementById('totalOwingText').innerText="Total Owing: ₦"+total.toLocaleString()+" from "+debtors.length+" invoices";
+  if(debtors.length===0){ document.getElementById('debtorList').innerHTML=""; document.getElementById('noDebtors').style.display='block'; return; }
+  document.getElementById('noDebtors').style.display='none';
+  var html=""; debtors.forEach(function(inv){
+    var idx=invs.indexOf(inv);
+    html+="<tr><td><b>"+inv.invNo+"</b></td><td>"+inv.customer+"</td><td>"+inv.product+"</td><td>₦"+inv.total.toLocaleString()+"</td><td>₦"+inv.paid.toLocaleString()+"</td><td><b style='color:#c0392b'>₦"+inv.balance.toLocaleString()+"</b></td><td>"+inv.date+"</td><td><button class='smallBtn' style='background:#1e8449' onclick='collectPayment("+idx+")'>Collect Payment</button></td></tr>";
+  });
+  document.getElementById('debtorList').innerHTML=html;
+}
+function collectPayment(idx){
+  var invs=getInvoices(); var inv=invs[idx]; if(!inv) return;
+  var amt=prompt("How much "+inv.customer+" pay now? E dey owe ₦"+inv.balance.toLocaleString(), inv.balance);
+  if(amt===null) return; amt=parseFloat(amt)||0; if(amt<=0){ alert("Type correct amount"); return; }
+  inv.paid+=amt; inv.balance=Math.max(0,inv.total-inv.paid); inv.status=inv.balance>0?"OWING":"PAID"; saveInvoices(invs); renderInvoices(); renderDebtors(); updateERPStats(); alert("✅ Payment recorded. Balance now ₦"+inv.balance.toLocaleString());
+}
+function updateERPStats(){
+  var invs=getInvoices(); var mine=currentShop&&!currentShop.isAdmin?invs.filter(function(x){return x.shop===currentShop.id}):invs;
+  var owing=mine.filter(function(x){return x.balance>0});
+  var totalOwing=owing.reduce(function(a,b){return a+b.balance},0);
+  var el=document.getElementById('tOwing'); if(el) el.innerText="₦"+totalOwing.toLocaleString();
+  var el2=document.getElementById('tOwingCount'); if(el2) el2.innerText=owing.length+" debtors";
+  var pos=getPOs(); var minePO=currentShop&&!currentShop.isAdmin?pos.filter(function(p){return p.shop===currentShop.id}):pos;
+  var pend=minePO.filter(function(p){return p.status==="PENDING"});
+  var pendAmt=pend.reduce(function(a,b){return a+b.total},0);
+  var el3=document.getElementById('tPendingPO'); if(el3) el3.innerText=pend.length;
+  var el4=document.getElementById('tPendingPOAmt'); if(el4) el4.innerText="₦"+pendAmt.toLocaleString()+" waiting";
+}
+function doStockCount(){
+  var idx=document.getElementById('countProduct').value; var realQty=parseFloat(document.getElementById('countQty').value);
+  var reason=document.getElementById('countReason').value;
+  if(idx===""){ document.getElementById('countMsg').innerText="❌ Choose Product"; return; }
+  if(isNaN(realQty)||realQty<0){ document.getElementById('countMsg').innerText="❌ Type real qty you count"; return; }
+  var prod=all[parseInt(idx)]; var oldQty=prod.qty; var diff=realQty-oldQty;
+  if(!confirm(prod.name+": App says "+oldQty+", you count "+realQty+" ("+diff+"). Adjust? Reason: "+reason)) return;
+  callProducts("update",{id:prod.id,quantity:realQty}).then(function(){
+    var counts=getCounts(); counts.unshift({shop:currentShop.id,product:prod.name,oldQty:oldQty,newQty:realQty,diff:diff,reason:reason,date:lagosDate(new Date())}); saveCounts(counts);
+    document.getElementById('countMsg').innerText="✅ Adjusted: "+prod.name+" from "+oldQty+" to "+realQty+" - "+reason;
+    document.getElementById('countQty').value=""; renderCounts(); load();
+  }).catch(function(e){ document.getElementById('countMsg').innerText="❌ "+e.message; });
+}
+function renderCounts(){
+  var counts=getCounts(); var mine=currentShop&&!currentShop.isAdmin?counts.filter(function(c){return c.shop===currentShop.id}):counts;
+  var html=""; mine.forEach(function(c){ html+="<tr><td>"+c.date+"</td><td>"+c.product+"</td><td>"+c.oldQty+"</td><td>"+c.newQty+"</td><td><b>"+(c.diff>0?"+":"")+c.diff+"</b></td><td>"+c.reason+"</td></tr>"; });
+  document.getElementById('countList').innerHTML=html||'<tr><td colspan="6">No stock count yet</td></tr>';
+}
+function renderInvoices(){
+  var invs=getInvoices();
+  var mine = currentShop && !currentShop.isAdmin ? invs.filter(function(x){return x.shop===currentShop.id}) : invs;
+  if(mine.length===0){ document.getElementById('invoiceList').innerHTML=""; document.getElementById('noInvoices').style.display='block'; return; }
+  document.getElementById('noInvoices').style.display='none';
+  var html="";
+  for(var i=0;i<mine.length;i++){
+    var inv=mine[i]; var idx=invs.indexOf(inv);
+    html+="<tr><td><b>"+inv.invNo+"</b></td><td>"+inv.date+"</td><td>"+inv.customer+"</td><td>"+inv.product+"</td><td>"+inv.qty+"</td><td><b>₦"+inv.total.toLocaleString()+"</b></td><td>₦"+inv.vat.toLocaleString()+"</td><td>₦"+inv.paid.toLocaleString()+"</td><td>₦"+inv.balance.toLocaleString()+"</td><td><span class='badge "+(inv.status==='PAID'?'ok':'low')+"'>"+inv.status+"</span></td><td><button class='smallBtn' style='background:#0f2a4a' onclick='viewInvoice("+idx+")'>View / Print</button></td></tr>";
+  }
+  document.getElementById('invoiceList').innerHTML=html;
+}
+function clearInvoices(){
+  if(!confirm("Clear all invoices? Sales history no go clear, only invoices.")) return;
+  var invs=getInvoices();
+  if(currentShop && !currentShop.isAdmin){ invs=invs.filter(function(x){return x.shop!==currentShop.id}); } else { invs=[]; }
+  saveInvoices(invs); renderInvoices(); renderDebtors(); updateERPStats();
+}
+function viewInvoice(idx){ var invs=getInvoices(); var inv=invs[idx]; if(!inv) return; window._currentInvoice=inv; showInvoice(inv); }
+function shareInvoiceWhatsApp(){
+  var inv=window._currentInvoice; if(!inv){ alert("No invoice to share"); return; }
+  var text="*STEVE123 - INVOICE "+inv.invNo+"*\n"+inv.shopName+" • "+inv.shop+"\nDate: "+inv.date+"\nCustomer: "+inv.customer+"\n------------------------\n"+inv.product+" - "+inv.qty+" x ₦"+inv.price.toLocaleString()+" = ₦"+inv.subtotal.toLocaleString()+"\nDiscount: -₦"+inv.discount.toLocaleString()+"\nVAT (7.5%) "+(inv.vatOn?"ON":"OFF")+": +₦"+inv.vat.toLocaleString()+"\n*TOTAL: ₦"+inv.total.toLocaleString()+"*\nPaid: ₦"+inv.paid.toLocaleString()+"\nBalance: ₦"+inv.balance.toLocaleString()+"\nStatus: "+inv.status+"\n------------------------\nThank you! Powered by StockPilot";
+  window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank");
+}
 function makeBarcode(){ return "SP-"+Math.floor(100000+Math.random()*900000); }
 function getAllShops(){ var s=JSON.parse(localStorage.getItem('sp_new_shops')||'[]'); var filtered=s.filter(function(x){ return ["TEST001","TEST002","MUSA001"].indexOf(x.id)===-1; }); return SHOPS.concat(filtered); }
 function calcProfit(price,cost,qty){ return (Number(price||0)-Number(cost||0))*Number(qty||0); }
 function fixOldSales(){
   var sales=getSales(); var changed=false;
   sales.forEach(function(s){
-    var prod=null;
-    for(var i=0;i<all.length;i++){ if(all[i].name===s.name) prod=all[i]; }
+    var prod=null; for(var i=0;i<all.length;i++){ if(all[i].name===s.name) prod=all[i]; }
     var realCost = prod ? (prod.cost||0) : (s.cost||0);
     var realProfit = calcProfit(s.price, realCost, s.qty);
     if(s.profit!==realProfit || s.cost!==realCost){ s.profit=realProfit; s.cost=realCost; changed=true; }
@@ -251,11 +464,8 @@ async function loadSuppliers(){
     if(!r.ok) throw new Error("suppliers table missing");
     var data=await r.json();
     suppliersCache=data.map(function(x){ return {id:x.id, shop:x.shop_id||"STEVE123", name:x.name, phone:x.phone, item:x.supplies}; });
-  }catch(e){
-    try{ suppliersCache=JSON.parse(localStorage.getItem('sp_suppliers')||'[]'); }catch(_){ suppliersCache=[]; }
-  }
-  ensureAlhaji();
-  renderSuppliers(); renderPurchaseDropdowns();
+  }catch(e){ try{ suppliersCache=JSON.parse(localStorage.getItem('sp_suppliers')||'[]'); }catch(_){ suppliersCache=[]; } }
+  ensureAlhaji(); renderSuppliers(); renderPurchaseDropdowns(); renderProductDropdowns();
 }
 async function addSupplier(){
   var n=document.getElementById('supName').value.trim();
@@ -265,14 +475,13 @@ async function addSupplier(){
   document.getElementById('supMsg').innerText="⏳ Adding Supplier...";
   var shopId = currentShop ? currentShop.id : "STEVE123";
   if(suppliersCache.some(function(s){ return s.name.toLowerCase()===n.toLowerCase(); })){
-    document.getElementById('supMsg').innerText="⚠️ "+n+" don already dey for list. You fit use am for Restock.";
-    renderSuppliers(); renderPurchaseDropdowns(); return;
+    document.getElementById('supMsg').innerText="⚠️ "+n+" don already dey for list."; renderSuppliers(); renderPurchaseDropdowns(); return;
   }
   var payload={shop_id:shopId, name:n, phone:ph, supplies:it};
   try{
     var r=await fetch(SUPABASE_URL+"/rest/v1/suppliers",{method:"POST",headers:HEADERS,body:JSON.stringify(payload)});
     if(!r.ok) throw new Error("Supabase "+r.status);
-    document.getElementById('supMsg').innerText="✅ Supplier Added: "+n+" (Saved for Supabase)";
+    document.getElementById('supMsg').innerText="✅ Supplier Added: "+n;
   }catch(e){
     suppliersCache.push({id:"local-"+Date.now(),shop:shopId,name:n,phone:ph,item:it}); saveSuppliersLocal(suppliersCache);
     document.getElementById('supMsg').innerText="✅ Supplier Added: "+n+" (Saved locally)";
@@ -293,7 +502,7 @@ async function deleteSupplier(id){
   if(!confirm("Delete this supplier? You fit add am again anytime.")) return;
   if(!isNaN(Number(id))){ await fetch(SUPABASE_URL+"/rest/v1/suppliers?id=eq."+id,{method:"DELETE",headers:HEADERS}); }
   suppliersCache=suppliersCache.filter(function(s){ return String(s.id)!==String(id); });
-  saveSuppliersLocal(suppliersCache); renderSuppliers(); renderPurchaseDropdowns();
+  saveSuppliersLocal(suppliersCache); renderSuppliers(); renderPurchaseDropdowns(); renderProductDropdowns();
 }
 function getPurchases(){ try{ return JSON.parse(localStorage.getItem('sp_purchases')||'[]'); }catch(e){ return []; } }
 function savePurchases(p){ localStorage.setItem('sp_purchases',JSON.stringify(p)); }
@@ -315,13 +524,10 @@ function renderPurchaseDropdowns(){
     var p=all[parseInt(this.value)];
     var info=document.getElementById('restockInfo');
     if(!p||!info){ if(info) info.innerText="Select product to see Selling Price, Cost Price and Minimum Stock"; return; }
-    info.innerHTML='<b>'+p.name+'</b><br>Selling Price: <b>₦'+p.price.toLocaleString()+'</b> | Cost Price: <b>₦'+(p.cost||0).toLocaleString()+'</b> | Minimum Stock / Reorder At: <b>'+(p.reorder||10)+'</b> | You get: <b>'+p.qty+'</b> | Profit per one: <b>₦'+(p.price-(p.cost||0)).toLocaleString()+'</b>';
-    var purCost=document.getElementById('purCost');
-    if(purCost) purCost.value=p.cost||"";
-    var purSell=document.getElementById('purSell');
-    if(purSell) purSell.value=p.price||"";
-    var purRe=document.getElementById('purReorder');
-    if(purRe) purRe.value=p.reorder||10;
+    info.innerHTML='<b>'+p.name+'</b><br>Selling Price: <b>₦'+p.price.toLocaleString()+'</b> | Cost Price: <b>₦'+(p.cost||0).toLocaleString()+'</b> | Minimum Stock: <b>'+(p.reorder||10)+'</b> | You get: <b>'+p.qty+'</b>';
+    document.getElementById('purCost').value=p.cost||"";
+    document.getElementById('purSell').value=p.price||"";
+    document.getElementById('purReorder').value=p.reorder||10;
   };
 }
 async function addPurchase(){
@@ -331,7 +537,7 @@ async function addPurchase(){
   var c=parseFloat(document.getElementById('purCost').value)||0;
   var sellP=parseFloat(document.getElementById('purSell').value);
   var reord=parseFloat(document.getElementById('purReorder').value);
-  if(!supName){ document.getElementById('purMsg').innerText="❌ Choose Supplier first - Alhaji Musa or another one"; return; }
+  if(!supName){ document.getElementById('purMsg').innerText="❌ Choose Supplier first"; return; }
   if(prodIdx===""){ document.getElementById('purMsg').innerText="❌ Choose Product first"; return; }
   if(q<=0){ document.getElementById('purMsg').innerText="❌ Type Qty you buy"; return; }
   if(c<=0){ document.getElementById('purMsg').innerText="❌ Type Cost per one"; return; }
@@ -346,7 +552,7 @@ async function addPurchase(){
     var purs=getPurchases();
     purs.unshift({shop:currentShop.id,supplier:supName,product:prod.name,qty:q,cost:c,sell:sellP,reorder:reord,total:total,date:lagosDate(new Date()),dateISO:new Date().toISOString()});
     savePurchases(purs);
-    document.getElementById('purMsg').innerText="✅ Purchase Recorded! From "+supName+" - "+prod.name+" now "+newQty+" (+"+q+") - Cost ₦"+c.toLocaleString()+" | Selling ₦"+sellP.toLocaleString()+" | Min Reorder "+reord+" - Spent ₦"+total.toLocaleString();
+    document.getElementById('purMsg').innerText="✅ Purchase Recorded! "+prod.name+" now "+newQty;
     document.getElementById('purQty').value=""; document.getElementById('purCost').value="";
     renderPurchases(); load();
   }catch(e){ document.getElementById('purMsg').innerText="❌ "+e.message; }
@@ -390,7 +596,7 @@ async function doLogin(){
   try{
     var r=await fetch(SUPABASE_URL+"/rest/v1/rpc/check_shop_login",{method:"POST",headers:HEADERS,body:JSON.stringify({p_id:s,p_pass:p})});
     var txt=await r.text();
-    var data=null; try{ data=JSON.parse(txt); }catch(e){ document.getElementById('err').innerText="❌ Supabase return HTML, no be JSON. Check URL / Project paused. Server say: "+txt.substring(0,80); return; }
+    var data=null; try{ data=JSON.parse(txt); }catch(e){ document.getElementById('err').innerText="❌ Supabase return HTML, no be JSON. Check URL / Project paused."; return; }
     if(data && data.length){
       var found=data[0];
       if(found.status!=="Active"){ document.getElementById('err').innerText="⛔ This shop dey Pending. Wait for Admin to approve."; return; }
@@ -420,7 +626,7 @@ function showDash(){
     var pending=getAllShops().filter(function(x){return x.status==="Pending"});
     document.getElementById('pendingBox').innerHTML = pending.length ? "<hr><b>⏳ Pending Approvals</b><br>"+pending.map(function(r){return r.name+" ("+r.id+") <button onclick=\"approveShop('"+r.id+"')\" style=\"padding:5px 10px\">Approve</button><br>"}).join('') : "<p>No pending shops</p>";
   }
-  load(); renderSales(); loadSuppliers(); renderPurchases(); loadOrders();
+  load(); renderSales(); loadSuppliers(); renderPurchases(); loadOrders(); renderInvoices(); renderPOs(); renderLocations(); renderDebtors(); renderCounts(); updateERPStats();
 }
 function approveShop(id){ var savedShops=JSON.parse(localStorage.getItem('sp_new_shops')||'[]'); var f=null; for(var i=0;i<savedShops.length;i++){ if(savedShops[i].id===id) f=savedShops[i]; } if(f){ f.status="Active"; localStorage.setItem('sp_new_shops',JSON.stringify(savedShops)); alert(id+" Approved!"); showDash(); } }
 function logout(){ sessionStorage.removeItem('sp_shop'); location.reload(); }
@@ -438,12 +644,14 @@ function addProduct(){
   var reorder=parseFloat(document.getElementById('newReorder').value)||10;
   var category=document.getElementById('newCategory').value.trim()||"General";
   var barcode=document.getElementById('newBarcode').value.trim().toUpperCase()||makeBarcode();
+  var loc=document.getElementById('newLocation').value||"Main Warehouse";
   if(!name){ document.getElementById('addMsg').innerText="❌ Type product name first"; return; }
   if(!price){ document.getElementById('addMsg').innerText="❌ Put Selling Price! E.g 500"; return; }
   document.getElementById('addMsg').innerText="⏳ Adding to Supabase...";
   callProducts("add",{name:name,quantity:qty,price:price,sell_price:price,cost_price:cost,reorder_at:reorder,barcode:barcode,category:category,shop_id:currentShop.id})
   .then(function(data){
-    document.getElementById('addMsg').innerText="✅ Added! Barcode: "+barcode+" | Selling Price ₦"+price.toLocaleString()+" Cost ₦"+cost.toLocaleString()+" Reorder At "+reorder;
+    var map=getProdLoc(); map[name]=loc; saveProdLoc(map);
+    document.getElementById('addMsg').innerText="✅ Added! "+name+" to "+loc+" | Barcode: "+barcode;
     document.getElementById('newName').value=""; document.getElementById('newQty').value=""; document.getElementById('newPrice').value=""; document.getElementById('newCost').value=""; document.getElementById('newCategory').value=""; document.getElementById('newBarcode').value=""; load(); })
   .catch(function(e){ document.getElementById('addMsg').innerText="❌ "+e.message; });
 }
@@ -454,15 +662,39 @@ function changeQty(index,delta){
 }
 function sellProduct(index){
   sellIndex=index; var item=all[index];
-  document.getElementById('sellTitle').innerText="Sell "+item.name+" (You get "+item.qty+") - Selling Price ₦"+(item.price||0).toLocaleString()+" | Cost ₦"+(item.cost||0).toLocaleString()+" | Profit per one ₦"+((item.price||0)-(item.cost||0)).toLocaleString();
+  document.getElementById('sellTitle').innerText="Sell "+item.name+" (You get "+item.qty+") - Selling Price ₦"+(item.price||0).toLocaleString();
   document.getElementById('sellPriceInput').value = item.price || 0;
   document.getElementById('sellQtyInput').value=1;
   document.getElementById('sellCustomerInput').value="Walk-in Customer";
+  document.getElementById('sellVatInput').value="off";
+  document.getElementById('sellDiscountInput').value=0;
+  document.getElementById('sellPaidInput').value="";
   document.getElementById('sellMsg').innerText="";
   document.getElementById('sellModal').style.display='flex';
   updateSellTotal();
 }
-function updateSellTotal(){ var q=parseFloat(document.getElementById('sellQtyInput').value)||0; var p=parseFloat(document.getElementById('sellPriceInput').value)||0; var cost=0; if(sellIndex>=0 && all[sellIndex]) cost=all[sellIndex].cost||0; document.getElementById('sellTotalText').innerText="Total: ₦"+(q*p).toLocaleString(); var pf=document.getElementById('sellProfitText'); if(pf) pf.innerText="Profit: ₦"+calcProfit(p,cost,q).toLocaleString()+" (Selling ₦"+p.toLocaleString()+" - Cost ₦"+cost.toLocaleString()+")"; }
+function updateSellTotal(){
+  var q=parseFloat(document.getElementById('sellQtyInput').value)||0;
+  var p=parseFloat(document.getElementById('sellPriceInput').value)||0;
+  var discount=parseFloat(document.getElementById('sellDiscountInput').value)||0;
+  var paidVal=document.getElementById('sellPaidInput').value;
+  var vatOn=document.getElementById('sellVatInput').value==="on";
+  var cost=0; if(sellIndex>=0 && all[sellIndex]) cost=all[sellIndex].cost||0;
+  var subtotal=q*p;
+  var afterDiscount=Math.max(0,subtotal-discount);
+  var vat= vatOn ? afterDiscount*0.075 : 0;
+  var total=afterDiscount+vat;
+  var paid = paidVal==="" ? total : (parseFloat(paidVal)||0);
+  var balance=Math.max(0,total-paid);
+  document.getElementById('sellTotalText').innerText="Total: ₦"+total.toLocaleString();
+  var pf=document.getElementById('sellProfitText');
+  if(pf) pf.innerText="Profit: ₦"+calcProfit(p,cost,q).toLocaleString();
+  var vt=document.getElementById('sellVatText');
+  if(vt) vt.innerText="Subtotal ₦"+subtotal.toLocaleString()+" - Discount ₦"+discount.toLocaleString()+" + VAT ₦"+vat.toLocaleString()+" = ₦"+total.toLocaleString();
+  var bt=document.getElementById('sellBalanceText');
+  if(bt) bt.innerText="Paid: ₦"+paid.toLocaleString()+" | Balance: ₦"+balance.toLocaleString()+(balance>0?" - OWING":" - PAID");
+  window._lastInvoiceCalc={subtotal:subtotal,discount:discount,vat:vat,total:total,paid:paid,balance:balance,vatOn:vatOn};
+}
 function closeSell(){ document.getElementById('sellModal').style.display='none'; sellIndex=-1; }
 function confirmSell(){
   if(sellIndex<0) return;
@@ -474,29 +706,34 @@ function confirmSell(){
   if(sellPrice<=0){ document.getElementById('sellMsg').innerText="Type price! E.g 500"; return; }
   if(sellQty>item.qty){ document.getElementById('sellMsg').innerText="No enough stock! You get only "+item.qty; return; }
   document.getElementById('sellMsg').innerText="⏳ Selling...";
+  updateSellTotal();
+  var calc=window._lastInvoiceCalc||{subtotal:sellQty*sellPrice,discount:0,vat:0,total:sellQty*sellPrice,paid:sellQty*sellPrice,balance:0,vatOn:false};
   var patch={id:item.id,quantity:item.qty-sellQty};
   if(item.price!==sellPrice){ patch.price=sellPrice; patch.sell_price=sellPrice; }
-  var total=sellQty*sellPrice; var cost=item.cost||0; var profit=calcProfit(sellPrice,cost,sellQty);
+  var total=calc.total; var cost=item.cost||0; var profit=calcProfit(sellPrice,cost,sellQty);
   var nowISO=new Date().toISOString();
+  var invNo="INV-"+String(Date.now()).slice(-6);
+  var invoice={invNo:invNo,shop:currentShop.id,shopName:currentShop.name,customer:customer,product:item.name,qty:sellQty,price:sellPrice,subtotal:calc.subtotal,discount:calc.discount,vat:calc.vat,vatOn:calc.vatOn,total:calc.total,paid:calc.paid,balance:calc.balance,status:calc.balance>0?"OWING":"PAID",date:lagosDate(nowISO),dateISO:nowISO,barcode:item.barcode};
   callProducts("update",patch)
   .then(function(){ return fetch(SUPABASE_URL+"/rest/v1/sales",{method:"POST",headers:HEADERS,body:JSON.stringify({product_name:item.name,qty:sellQty,price:sellPrice,total:total,shop_id:currentShop.id})}); })
   .then(function(){
     closeSell();
     var sales=getSales();
     sales.unshift({shop:currentShop.id,shopName:currentShop.name,name:item.name,customer:customer,barcode:item.barcode,qty:sellQty,price:sellPrice,cost:cost,total:total,profit:profit,date:lagosDate(nowISO),dateISO:nowISO,day:lagosDay(nowISO),dayKey:lagosDayKey(nowISO)});
-    saveSales(sales); renderSales(); showReceipt(item.name,sellQty,sellPrice,total,customer,item.barcode,nowISO); load();
+    saveSales(sales); renderSales();
+    var invs=getInvoices(); invs.unshift(invoice); saveInvoices(invs); renderInvoices(); renderDebtors(); updateERPStats(); window._currentInvoice=invoice;
+    showInvoice(invoice); load();
   }).catch(function(e){ document.getElementById('sellMsg').innerText="Error: "+e.message; });
 }
-function showReceipt(name,qty,price,total,customer,barcode,iso){
-  document.getElementById('receiptShop').innerText=currentShop.name+" • "+currentShop.id;
-  document.getElementById('receiptDate').innerText=lagosDate(iso||new Date());
-  document.getElementById('receiptCustomer').innerText="Customer: "+(customer||"Walk-in Customer");
-  document.getElementById('receiptItem').innerText="Item: "+name;
-  document.getElementById('receiptQty').innerText="Qty: "+qty;
-  document.getElementById('receiptPrice').innerText="Selling Price: ₦"+price.toLocaleString()+" each";
-  document.getElementById('receiptTotal').innerText="TOTAL: ₦"+total.toLocaleString();
+function showInvoice(inv){
+  var html='<div style="text-align:center"><h3>STEVE123</h3><p>'+inv.shopName+' • '+inv.shop+'<br>Port Harcourt, Rivers State</p><hr></div>'
+  +'<p><b>INVOICE '+inv.invNo+'</b><br>'+inv.date+'</p>'
+  +'<p><b>Bill To:</b> '+inv.customer+'</p>'
+  +'<p>Item: '+inv.product+'<br>Qty: '+inv.qty+' x ₦'+inv.price.toLocaleString()+'<br>Subtotal: ₦'+inv.subtotal.toLocaleString()+'</p><hr>'
+  +'<p>Subtotal: ₦'+inv.subtotal.toLocaleString()+'<br>Discount: -₦'+inv.discount.toLocaleString()+'<br>VAT (7.5%) '+(inv.vatOn?'ON':'OFF')+': +₦'+inv.vat.toLocaleString()+'<br><b>TOTAL: ₦'+inv.total.toLocaleString()+'</b><br>Paid: ₦'+inv.paid.toLocaleString()+'<br>Balance: ₦'+inv.balance.toLocaleString()+'<br><b>Status: '+inv.status+'</b></p>'
+  +'<p style="text-align:center">Thank you! 🙏<br>Powered by StockPilot - STEVE123</p>';
+  document.getElementById('receiptBox').innerHTML=html;
   document.getElementById('receiptModal').style.display='flex';
-  try{ if(barcode) JsBarcode("#receiptBarcode", barcode, {format:"CODE128", height:40, displayValue:true}); }catch(e){}
 }
 function closeReceipt(){ document.getElementById('receiptModal').style.display='none'; }
 function printReceipt(){ window.print(); }
@@ -562,7 +799,7 @@ function confirmEdit(){
   if(isNaN(nQty) || isNaN(nPrice)){ document.getElementById('editMsg').innerText="Type Qty and Price"; return; }
   document.getElementById('editMsg').innerText="⏳ Saving...";
   callProducts("update",{id:item.id,quantity:nQty,price:nPrice,sell_price:nPrice,cost_price:nCost,reorder_at:nReorder,barcode:nBarcode})
-  .then(function(){ closeEdit(); alert("Saved! "+item.name+" Barcode "+nBarcode+" | Selling Price ₦"+nPrice+" Cost ₦"+nCost+" Reorder "+nReorder); load(); })
+  .then(function(){ closeEdit(); alert("Saved! "+item.name); load(); })
   .catch(function(e){ document.getElementById('editMsg').innerText="Error: "+e.message; });
 }
 function deleteProduct(index){
@@ -574,7 +811,7 @@ function getHiddenOrders(){ try{ return JSON.parse(localStorage.getItem('sp_hidd
 function loadOrders(){
   document.getElementById('ordersStatus').innerText="Loading orders...";
   fetch(SUPABASE_URL+"/rest/v1/orders?select=*&order=created_at.desc&limit=50",{headers:HEADERS})
-  .then(function(r){ if(!r.ok) throw new Error("Supabase "+r.status+" - Check RLS for orders table"); return r.json(); })
+  .then(function(r){ if(!r.ok) throw new Error("Supabase "+r.status); return r.json(); })
   .then(function(data){
     var hidden = getHiddenOrders();
     data = data.filter(function(o){ return hidden.indexOf(String(o.id))===-1; });
@@ -598,28 +835,25 @@ async function deleteOneOrder(id){
   if(!confirm("Delete this one order?")) return;
   try{
     var r = await fetch(SUPABASE_URL+"/rest/v1/orders?id=eq."+id,{method:"DELETE",headers:HEADERS});
-    if(!r.ok) throw new Error("Supabase block delete - run the DELETE policy SQL");
+    if(!r.ok) throw new Error("Supabase block delete");
   }catch(e){
     var h=getHiddenOrders(); if(h.indexOf(String(id))===-1) h.push(String(id));
     localStorage.setItem('sp_hidden_orders',JSON.stringify(h));
-    document.getElementById('ordersStatus').innerText="⚠️ Supabase block delete, but I hide am for you. Run DELETE policy SQL to delete am permanently.";
   }
   loadOrders();
 }
 async function clearOrders(){
-  if(!confirm("Clear all customer orders? E go delete only orders, your Products and Sales no go touch.")) return;
+  if(!confirm("Clear all customer orders?")) return;
   document.getElementById('ordersStatus').innerText="Clearing orders...";
   try{
     var list = window._lastOrders || [];
-    for(var i=0;i<list.length;i++){
-      await fetch(SUPABASE_URL+"/rest/v1/orders?id=eq."+list[i].id,{method:"DELETE",headers:HEADERS});
-    }
+    for(var i=0;i<list.length;i++){ await fetch(SUPABASE_URL+"/rest/v1/orders?id=eq."+list[i].id,{method:"DELETE",headers:HEADERS}); }
     var h=getHiddenOrders();
     list.forEach(function(o){ if(h.indexOf(String(o.id))===-1) h.push(String(o.id)); });
     localStorage.setItem('sp_hidden_orders',JSON.stringify(h));
     document.getElementById('ordersStatus').innerText="✅ Orders cleared!";
     loadOrders();
-  }catch(e){ document.getElementById('ordersStatus').innerText="Error: "+e.message+" - Run DELETE policy SQL for orders table"; }
+  }catch(e){ document.getElementById('ordersStatus').innerText="Error: "+e.message; }
 }
 function load(){
   document.getElementById('status').innerText="Loading from Supabase...";
@@ -627,7 +861,7 @@ function load(){
   .then(function(data){
     all=data.map(function(x){ var sp=Number(x.price)||Number(x.sell_price)||Number(x.selling_price)||0; return {id:x.id,name:x.name,qty:Number(x.quantity)||0,price:sp,cost:Number(x.cost_price)||0,barcode:x.barcode||"SP-"+String(x.id).substring(0,6).toUpperCase(),category:x.category||"General",reorder:Number(x.reorder_at)||10,shop:x.shop_id||"Shop"}; });
     fixOldSales();
-    render(); renderPurchaseDropdowns();
+    render(); renderPurchaseDropdowns(); renderProductDropdowns(); renderLocations();
     document.getElementById('status').innerText="Loaded: "+all.length+" items from Supabase ✅ | Today: "+lagosDay(new Date());
   }).catch(function(e){ document.getElementById('status').innerText="Error: "+e.message; });
 }
@@ -670,9 +904,10 @@ function render(){
     document.getElementById('lowAlert').style.display='block';
     document.getElementById('lowAlertText').innerText=lowList.map(function(x){return x.name+" ("+x.qty+" left, reorder at "+x.reorder+")"}).join(" • ");
   } else { document.getElementById('lowAlert').style.display='none'; }
+  var map=getProdLoc();
   var html="";
-  for(var i=0;i<all.length;i++){ var x=all[i]; if(!matchesSearch(x,q)) continue; html+="<tr><td>"+x.name+"</td><td>"+x.barcode+" <button class='smallBtn' onclick='showBarcode("+i+")'>Show</button></td><td>"+x.qty+"</td><td><b>₦"+x.price.toLocaleString()+"</b></td><td>₦"+(x.cost||0).toLocaleString()+"</td><td>"+x.category+"</td><td>"+x.reorder+"</td><td><span class=\"badge "+(x.qty<=x.reorder?'low':'ok')+"\">"+(x.qty<=x.reorder?'LOW - REORDER':'OK')+"</span></td><td><button class=\"smallBtn\" onclick=\"changeQty("+i+",-1)\">-</button><button class=\"smallBtn\" onclick=\"changeQty("+i+",1)\">+</button><button class=\"smallBtn\" style=\"background:#1e8449\" onclick=\"sellProduct("+i+")\">Sell</button><button class=\"smallBtn\" onclick=\"editQty("+i+")\">Edit</button><button class=\"smallBtn\" style=\"background:#c0392b\" onclick=\"deleteProduct("+i+")\">Delete</button></td></tr>"; }
-  document.getElementById('list').innerHTML=html||'<tr><td colspan="9">No items</td></tr>';
+  for(var i=0;i<all.length;i++){ var x=all[i]; if(!matchesSearch(x,q)) continue; var loc=map[x.name]||"Main Warehouse"; html+="<tr><td>"+x.name+"</td><td>"+loc+"</td><td>"+x.barcode+" <button class='smallBtn' onclick='showBarcode("+i+")'>Show</button></td><td>"+x.qty+"</td><td><b>₦"+x.price.toLocaleString()+"</b></td><td>₦"+(x.cost||0).toLocaleString()+"</td><td>"+x.category+"</td><td>"+x.reorder+"</td><td><span class=\"badge "+(x.qty<=x.reorder?'low':'ok')+"\">"+(x.qty<=x.reorder?'LOW - REORDER':'OK')+"</span></td><td><button class=\"smallBtn\" onclick=\"changeQty("+i+",-1)\">-</button><button class=\"smallBtn\" onclick=\"changeQty("+i+",1)\">+</button><button class=\"smallBtn\" style=\"background:#1e8449\" onclick=\"sellProduct("+i+")\">Sell</button><button class=\"smallBtn\" onclick=\"editQty("+i+")\">Edit</button><button class=\"smallBtn\" style=\"background:#c0392b\" onclick=\"deleteProduct("+i+")\">Delete</button></td></tr>"; }
+  document.getElementById('list').innerHTML=html||'<tr><td colspan="10">No items</td></tr>';
 }
 function filter(){ render(); }
 function matchesSearch(x,q){
