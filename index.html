@@ -3,7 +3,7 @@
 <html>
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>StockPilot - Full ERP/WMS + Expenses + Monthly Report</title>
+<title>StockPilot - Full ERP/WMS + Returns</title>
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 <style>
 *{box-sizing:border-box} body{font-family:Arial;margin:0;background:#eef2f7}
@@ -38,7 +38,7 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 </head>
 <body>
 <div id="loginPage">
-<div class="top"><b>📦 StockPilot</b><br><small>SPIMS • Multi-Shop • Full ERP/WMS + Monthly Report</small></div>
+<div class="top"><b>📦 StockPilot</b><br><small>SPIMS • Multi-Shop • Full ERP/WMS + Returns</small></div>
 <div class="wrap"><div class="loginBox">
 <h2>Login to Your Shop</h2>
 <input id="shop" placeholder="Shop ID - e.g STEVE123" autocomplete="off">
@@ -84,9 +84,11 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <div class="card" style="background:#c0392b;color:#fff"><small>💳 Total Money Customers Dey Owe You</small><h2 id="tOwing">₦0</h2><small id="tOwingCount">0 debtors</small></div>
 <div class="card" style="background:#e67e22;color:#fff"><small>📦 Pending Purchase Orders</small><h2 id="tPendingPO">0</h2><small id="tPendingPOAmt">₦0 waiting</small></div>
 <div class="card" style="background:#7d3c98;color:#fff"><small>💸 Expenses Today</small><h2 id="tExpToday">₦0</h2><small id="tExpAll">Expenses All Time: ₦0</small></div>
-<div class="card" style="background:#117a65;color:#fff"><small>✅ REAL Net Profit Today (Profit - Expenses)</small><h2 id="tNetToday">₦0</h2><small id="tNetAll">Net Profit All Time: ₦0</small></div>
+<div class="card" style="background:#117a65;color:#fff"><small>✅ REAL Net Profit Today (Profit - Expenses - Returns)</small><h2 id="tNetToday">₦0</h2><small id="tNetAll">Net Profit All Time: ₦0</small></div>
 <div class="card" style="background:#0f2a4a;color:#fff"><small>📅 This Month - Sales</small><h2 id="tMonthSales">₦0</h2><small id="tMonthProfit">Net Profit This Month: ₦0</small></div>
 <div class="card" style="background:#6c3483;color:#fff"><small>🏆 Top Product This Month</small><h2 id="tMonthTop" style="font-size:20px">-</h2><small id="tMonthTopQty">-</small></div>
+<div class="card" style="background:#e74c3c;color:#fff"><small>↩️ Returns Today</small><h2 id="tRetToday">₦0</h2><small id="tRetAll">Returns All Time: ₦0</small></div>
+<div class="card" style="background:#f39c12;color:#fff"><small>↩️ Total Returns Count</small><h2 id="tRetCount">0</h2><small>Products wey customer bring back</small></div>
 </div>
 <div class="addBox">
 <b>➕ Add New Product</b>
@@ -105,6 +107,27 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <button onclick="addProduct()" style="width:100%">Add Product</button>
 <p id="addMsg" class="okmsg"></p>
 </div>
+
+<!-- RETURNS - NEW -->
+<div class="addBox" style="border:2px solid #e74c3c">
+<b>↩️ Returns / Refund - Customer Bring Product Back</b>
+<p style="font-size:13px;color:#555">If customer bring product back, choose product, qty, reason. Stock go increase back, sales/profit go reduce automatically, refund go show.</p>
+<input id="retCustomer" placeholder="Customer Name - e.g Test, Mama Nkechi">
+<select id="retProduct"><option value="">Choose Product wey dem return...</option></select>
+<div id="retInfo" class="infoBox">Select product to see Selling Price</div>
+<div class="flex">
+<input id="retQty" type="number" placeholder="Qty returned - e.g 1" value="1">
+<select id="retReason"><option value="Damaged / Broken">Damaged / Broken</option><option value="Wrong Product">Wrong Product</option><option value="Expired">Expired</option><option value="Customer Change Mind">Customer Change Mind</option><option value="Faulty">Faulty</option><option value="Other">Other</option></select>
+</div>
+<p id="retTotalText" style="font-weight:bold">Refund: ₦0</p>
+<button onclick="addReturn()" style="width:100%;background:#e74c3c">Record Return + Refund ✅</button>
+<p id="retMsg" class="okmsg"></p>
+<h3 style="margin-top:15px">📋 Returns History</h3>
+<button onclick="clearReturns()" style="background:#c0392b">Clear Returns</button>
+<table style="margin-top:10px"><thead><tr><th>Date</th><th>Customer</th><th>Product</th><th>Qty</th><th>Refund</th><th>Reason</th><th>Action</th></tr></thead><tbody id="retList"></tbody></table>
+<p id="noRet" style="text-align:center;color:#888">No returns yet</p>
+</div>
+
 <div class="addBox" style="border:2px solid #7d3c98">
 <b>💸 Expenses - Real Profit Calculator</b>
 <select id="expCategory">
@@ -202,18 +225,14 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <button onclick="load()" style="margin-top:10px">🔄 Refresh</button>
 <p id="status"></p>
 <table><thead><tr><th>Product</th><th>Location</th><th>Barcode</th><th>Qty</th><th>Selling Price</th><th>Cost</th><th>Category</th><th>Min Reorder</th><th>Status</th><th>Action</th></tr></thead><tbody id="list"></tbody></table>
-
-<!-- MONTHLY REPORT - NEW -->
 <div style="background:#fff;padding:15px;border-radius:12px;margin-top:25px;border:2px solid #0f2a4a">
 <b>📅 Monthly Report - Full Month Summary</b>
-<p style="font-size:13px;color:#555">See whole month at once: Sales, Profit, Expenses, Net Profit, Top Product. No need to add daily reports by hand.</p>
 <h3 id="monthTitle" style="color:#0f2a4a">This Month</h3>
-<table><thead><tr><th>Month</th><th>Sales Count</th><th>Revenue</th><th>Profit</th><th>Expenses</th><th>Net Profit</th><th>Top Product</th></tr></thead><tbody id="monthlyList"></tbody></table>
+<table><thead><tr><th>Month</th><th>Sales Count</th><th>Revenue</th><th>Profit</th><th>Expenses</th><th>Returns</th><th>Net Profit</th><th>Top Product</th></tr></thead><tbody id="monthlyList"></tbody></table>
 <p id="noMonthly" style="text-align:center;color:#888">No monthly data yet</p>
 </div>
-
 <h3 style="margin-top:25px">📈 Daily Profit Report</h3>
-<table><thead><tr><th>Date</th><th>Sales</th><th>Revenue</th><th>Profit</th><th>Expenses</th><th>Net Profit</th></tr></thead><tbody id="profitList"></tbody></table>
+<table><thead><tr><th>Date</th><th>Sales</th><th>Revenue</th><th>Profit</th><th>Expenses</th><th>Returns</th><th>Net Profit</th></tr></thead><tbody id="profitList"></tbody></table>
 <h3 style="margin-top:25px">🧾 Sales History</h3>
 <button onclick="clearSales()" style="background:#c0392b">Clear History</button>
 <table style="margin-top:10px"><thead><tr><th>Date / Time</th><th>Customer</th><th>Product</th><th>Qty</th><th>Selling Price</th><th>Cost</th><th>Total</th><th>Profit</th></tr></thead><tbody id="salesList"></tbody></table>
@@ -316,40 +335,112 @@ function getInvoices(){ try{ return JSON.parse(localStorage.getItem('sp_invoices
 function saveInvoices(inv){ localStorage.setItem('sp_invoices',JSON.stringify(inv)); }
 function getExpenses(){ try{ return JSON.parse(localStorage.getItem('sp_expenses')||'[]'); }catch(e){ return []; } }
 function saveExpenses(e){ localStorage.setItem('sp_expenses',JSON.stringify(e)); }
+function getReturns(){ try{ return JSON.parse(localStorage.getItem('sp_returns')||'[]'); }catch(e){ return []; } }
+function saveReturns(r){ localStorage.setItem('sp_returns',JSON.stringify(r)); }
 function numFromEl(id){ var el=document.getElementById(id); if(!el) return 0; var v=el.innerText.replace(/[^0-9-]/g,''); return parseInt(v)||0; }
 function numFromSmall(id){ var el=document.getElementById(id); if(!el) return 0; var m=el.innerText.match(/₦([\d,]+)/); return m?parseInt(m[1].replace(/,/g,'')):0; }
-// MONTHLY REPORT - NEW
+// RETURNS - NEW
+function renderReturnDropdown(){
+  var sel=document.getElementById('retProduct'); if(!sel) return;
+  var cur=sel.value; sel.innerHTML='<option value="">Choose Product wey dem return...</option>'+all.map(function(p,i){ return '<option value="'+i+'">'+p.name+' (Sell ₦'+p.price.toLocaleString()+' | You get '+p.qty+')</option>'; }).join('');
+  if(cur!=="") sel.value=cur;
+  sel.onchange=function(){ updateReturnTotal(); var p=all[parseInt(this.value)]; var info=document.getElementById('retInfo'); if(p&&info) info.innerHTML='<b>'+p.name+'</b> | Selling Price ₦'+p.price.toLocaleString()+' | Cost ₦'+(p.cost||0).toLocaleString(); };
+  var q=document.getElementById('retQty'); if(q) q.oninput=updateReturnTotal;
+}
+function updateReturnTotal(){
+  var idx=document.getElementById('retProduct').value; var q=parseFloat(document.getElementById('retQty').value)||0;
+  var el=document.getElementById('retTotalText'); if(idx===""||!all[parseInt(idx)]){ if(el) el.innerText="Refund: ₦0"; return; }
+  var p=all[parseInt(idx)]; var refund=q*p.price;
+  if(el) el.innerText="Refund: ₦"+refund.toLocaleString()+" (You go give customer back ₦"+refund.toLocaleString()+") | Stock go increase from "+p.qty+" to "+(p.qty+q);
+  window._lastReturn={price:p.price,cost:p.cost||0,refund:refund};
+}
+function addReturn(){
+  var cust=document.getElementById('retCustomer').value.trim()||"Walk-in Customer";
+  var idx=document.getElementById('retProduct').value;
+  var q=parseFloat(document.getElementById('retQty').value)||0;
+  var reason=document.getElementById('retReason').value;
+  if(idx===""){ document.getElementById('retMsg').innerText="❌ Choose Product first"; return; }
+  if(q<=0){ document.getElementById('retMsg').innerText="❌ Type Qty returned"; return; }
+  var prod=all[parseInt(idx)]; updateReturnTotal();
+  var calc=window._lastReturn||{price:prod.price,cost:prod.cost||0,refund:q*prod.price};
+  var refund=calc.refund; var profitLoss=calcProfit(calc.price,calc.cost,q);
+  if(!confirm(cust+" return "+prod.name+" x "+q+"? You go refund ₦"+refund.toLocaleString()+" and stock go increase to "+(prod.qty+q)+". Reason: "+reason)) return;
+  document.getElementById('retMsg').innerText="⏳ Recording Return...";
+  callProducts("update",{id:prod.id,quantity:prod.qty+q}).then(function(){
+    var rets=getReturns();
+    rets.unshift({shop:currentShop.id,customer:cust,product:prod.name,qty:q,price:calc.price,cost:calc.cost,refund:refund,profitLoss:profitLoss,reason:reason,date:lagosDate(new Date()),dateISO:new Date().toISOString(),day:lagosDay(new Date()),dayKey:lagosDayKey(new Date())});
+    saveReturns(rets);
+    document.getElementById('retMsg').innerText="✅ Return Recorded! "+prod.name+" x "+q+" returned, Refund ₦"+refund.toLocaleString()+" - Stock now "+(prod.qty+q);
+    document.getElementById('retQty').value=1; document.getElementById('retCustomer').value="";
+    renderReturns(); renderSales(); load();
+  }).catch(function(e){ document.getElementById('retMsg').innerText="❌ "+e.message; });
+}
+function renderReturns(){
+  var rets=getReturns();
+  var mine=currentShop&&!currentShop.isAdmin?rets.filter(function(x){return x.shop===currentShop.id}):rets;
+  if(mine.length===0){ document.getElementById('retList').innerHTML=""; document.getElementById('noRet').style.display='block'; }
+  else{
+    document.getElementById('noRet').style.display='none';
+    var html="";
+    mine.forEach(function(r){
+      var idx=rets.indexOf(r);
+      html+="<tr><td>"+r.date+"</td><td>"+r.customer+"</td><td>"+r.product+"</td><td>"+r.qty+"</td><td><b style='color:#c0392b'>-₦"+r.refund.toLocaleString()+"</b></td><td>"+r.reason+"</td><td><button class='smallBtn' style='background:#c0392b' onclick='deleteReturn("+idx+")'>Delete</button></td></tr>";
+    });
+    document.getElementById('retList').innerHTML=html;
+  }
+  var todayKey=lagosDayKey(new Date());
+  var todayRet=mine.filter(function(x){ var k=x.dayKey||(x.dateISO?lagosDayKey(x.dateISO):""); return k===todayKey; }).reduce(function(a,b){return a+b.refund},0);
+  var allRet=mine.reduce(function(a,b){return a+b.refund},0);
+  var el=document.getElementById('tRetToday'); if(el) el.innerText="₦"+todayRet.toLocaleString();
+  var el2=document.getElementById('tRetAll'); if(el2) el2.innerText="Returns All Time: ₦"+allRet.toLocaleString();
+  var el3=document.getElementById('tRetCount'); if(el3) el3.innerText=mine.length;
+}
+function deleteReturn(idx){
+  if(!confirm("Delete this return? Stock NO go change back, only history go clear. If you wan reverse stock, do Stock Count.")) return;
+  var rets=getReturns(); rets.splice(idx,1); saveReturns(rets); renderReturns(); renderSales();
+}
+function clearReturns(){
+  if(!confirm("Clear all returns? Stock no go change, only history go clear.")) return;
+  var rets=getReturns();
+  if(currentShop&&!currentShop.isAdmin){ rets=rets.filter(function(x){return x.shop!==currentShop.id}); } else { rets=[]; }
+  saveReturns(rets); renderReturns(); renderSales();
+}
 function renderMonthlyReport(){
   var sales=getSales(); var mySales=currentShop&&!currentShop.isAdmin?sales.filter(function(s){return s.shop===currentShop.id}):sales;
   var exps=getExpenses(); var myExps=currentShop&&!currentShop.isAdmin?exps.filter(function(x){return x.shop===currentShop.id}):exps;
+  var rets=getReturns(); var myRets=currentShop&&!currentShop.isAdmin?rets.filter(function(x){return x.shop===currentShop.id}):rets;
   var byMonth={};
   mySales.forEach(function(s){
     var dk=s.dayKey||(s.dateISO?lagosDayKey(s.dateISO):""); var mk=monthKeyFromDayKey(dk); if(!mk) return;
-    if(!byMonth[mk]) byMonth[mk]={label:monthLabel(mk),count:0,total:0,profit:0,exp:0,products:{}};
+    if(!byMonth[mk]) byMonth[mk]={label:monthLabel(mk),count:0,total:0,profit:0,exp:0,ret:0,retProfit:0,products:{}};
     byMonth[mk].count++; byMonth[mk].total+=s.total||0; byMonth[mk].profit+=(typeof s.profit==="number"?s.profit:calcProfit(s.price,s.cost,s.qty));
     var pn=s.name||"Unknown"; byMonth[mk].products[pn]=(byMonth[mk].products[pn]||0)+(s.qty||0);
   });
   myExps.forEach(function(e){
     var dk=e.dayKey||(e.dateISO?lagosDayKey(e.dateISO):""); var mk=monthKeyFromDayKey(dk); if(!mk) return;
-    if(!byMonth[mk]) byMonth[mk]={label:monthLabel(mk),count:0,total:0,profit:0,exp:0,products:{}};
+    if(!byMonth[mk]) byMonth[mk]={label:monthLabel(mk),count:0,total:0,profit:0,exp:0,ret:0,retProfit:0,products:{}};
     byMonth[mk].exp+=e.amount||0;
+  });
+  myRets.forEach(function(r){
+    var dk=r.dayKey||(r.dateISO?lagosDayKey(r.dateISO):""); var mk=monthKeyFromDayKey(dk); if(!mk) return;
+    if(!byMonth[mk]) byMonth[mk]={label:monthLabel(mk),count:0,total:0,profit:0,exp:0,ret:0,retProfit:0,products:{}};
+    byMonth[mk].ret+=r.refund||0; byMonth[mk].retProfit+=r.profitLoss||0;
   });
   var keys=Object.keys(byMonth).sort().reverse();
   if(keys.length===0){ document.getElementById('monthlyList').innerHTML=""; document.getElementById('noMonthly').style.display='block'; return; }
   document.getElementById('noMonthly').style.display='none';
   var html="";
   keys.forEach(function(k){
-    var m=byMonth[k]; var net=m.profit-m.exp;
+    var m=byMonth[k]; var net=(m.profit-m.retProfit)-m.exp;
     var top="-"; var topQty=0; for(var p in m.products){ if(m.products[p]>topQty){ topQty=m.products[p]; top=p; } }
-    html+="<tr><td><b>"+m.label+"</b></td><td>"+m.count+"</td><td>₦"+m.total.toLocaleString()+"</td><td>₦"+m.profit.toLocaleString()+"</td><td>₦"+m.exp.toLocaleString()+"</td><td><b style='color:"+(net>=0?"#1e8449":"#c0392b")+"'>₦"+net.toLocaleString()+"</b></td><td>"+top+" ("+topQty+" sold)</td></tr>";
+    html+="<tr><td><b>"+m.label+"</b></td><td>"+m.count+"</td><td>₦"+m.total.toLocaleString()+"</td><td>₦"+m.profit.toLocaleString()+"</td><td>₦"+m.exp.toLocaleString()+"</td><td>₦"+m.ret.toLocaleString()+"</td><td><b style='color:"+(net>=0?"#1e8449":"#c0392b")+"'>₦"+net.toLocaleString()+"</b></td><td>"+top+" ("+topQty+" sold)</td></tr>";
   });
   document.getElementById('monthlyList').innerHTML=html;
-  // This month cards
   var curMonth=lagosDayKey(new Date()).slice(0,7);
   var cm=byMonth[curMonth];
   if(cm){
     document.getElementById('tMonthSales').innerText="₦"+cm.total.toLocaleString();
-    document.getElementById('tMonthProfit').innerText="Net Profit This Month: ₦"+(cm.profit-cm.exp).toLocaleString()+" | Expenses: ₦"+cm.exp.toLocaleString()+" | "+cm.count+" sales";
+    document.getElementById('tMonthProfit').innerText="Net Profit This Month: ₦"+((cm.profit-cm.retProfit)-cm.exp).toLocaleString()+" | Expenses: ₦"+cm.exp.toLocaleString()+" | Returns: ₦"+cm.ret.toLocaleString()+" | "+cm.count+" sales";
     var top2="-"; var q2=0; for(var p2 in cm.products){ if(cm.products[p2]>q2){ q2=cm.products[p2]; top2=p2; } }
     document.getElementById('tMonthTop').innerText=top2;
     document.getElementById('tMonthTopQty').innerText=q2+" sold this month";
@@ -393,13 +484,10 @@ function renderExpenses(){
   var el2=document.getElementById('tExpAll'); if(el2) el2.innerText="Expenses All Time: ₦"+allExp.toLocaleString();
   var profitToday=numFromEl('tProfitToday');
   var profitAll=numFromSmall('tProfitAll');
-  if(profitToday===0 && profitAll===0){
-    var sales=getSales(); var mySales=currentShop&&!currentShop.isAdmin?sales.filter(function(s){return s.shop===currentShop.id}):sales;
-    var tS=mySales.filter(function(s){ var k=s.dayKey||(s.dateISO?lagosDayKey(s.dateISO):""); return k===todayKey; });
-    profitToday=tS.reduce(function(a,b){return a+(typeof b.profit==="number"?b.profit:calcProfit(b.price,b.cost,b.qty))},0);
-    profitAll=mySales.reduce(function(a,b){return a+(typeof b.profit==="number"?b.profit:calcProfit(b.price,b.cost,b.qty))},0);
-  }
-  var netToday=profitToday-todayExp; var netAll=profitAll-allExp;
+  var rets=getReturns(); var myRets=currentShop&&!currentShop.isAdmin?rets.filter(function(x){return x.shop===currentShop.id}):rets;
+  var todayRetProfit=myRets.filter(function(x){ var k=x.dayKey||(x.dateISO?lagosDayKey(x.dateISO):""); return k===todayKey; }).reduce(function(a,b){return a+(b.profitLoss||0)},0);
+  var allRetProfit=myRets.reduce(function(a,b){return a+(b.profitLoss||0)},0);
+  var netToday=(profitToday-todayRetProfit)-todayExp; var netAll=(profitAll-allRetProfit)-allExp;
   var n1=document.getElementById('tNetToday'); if(n1) n1.innerText="₦"+netToday.toLocaleString();
   var n2=document.getElementById('tNetAll'); if(n2) n2.innerText="Net Profit All Time: ₦"+netAll.toLocaleString();
 }
@@ -437,6 +525,7 @@ function renderProductDropdowns(){
   var poProd=document.getElementById('poProduct'); if(poProd){ var cur=poProd.value; poProd.innerHTML='<option value="">Choose Product...</option>'+all.map(function(p,i){return '<option value="'+i+'">'+p.name+' (You get '+p.qty+')</option>'}).join(''); if(cur!=="") poProd.value=cur; }
   var poSup=document.getElementById('poSupplier'); if(poSup){ var sups=getSuppliers(); var vis=currentShop&&!currentShop.isAdmin?sups.filter(function(s){return s.shop===currentShop.id}):sups; poSup.innerHTML='<option value="">Choose Supplier...</option>'+vis.map(function(s){return '<option value="'+s.name+'">'+s.name+'</option>'}).join(''); }
   var cnt=document.getElementById('countProduct'); if(cnt){ var cur2=cnt.value; cnt.innerHTML='<option value="">Choose Product to Count...</option>'+all.map(function(p,i){return '<option value="'+i+'">'+p.name+' (App says '+p.qty+')</option>'}).join(''); if(cur2!=="") cnt.value=cur2; }
+  renderReturnDropdown();
 }
 function createPO(){
   var sup=document.getElementById('poSupplier').value; var idx=document.getElementById('poProduct').value;
@@ -734,7 +823,7 @@ function showDash(){
     var pending=getAllShops().filter(function(x){return x.status==="Pending"});
     document.getElementById('pendingBox').innerHTML = pending.length ? "<hr><b>⏳ Pending Approvals</b><br>"+pending.map(function(r){return r.name+" ("+r.id+") <button onclick=\"approveShop('"+r.id+"')\" style=\"padding:5px 10px\">Approve</button><br>"}).join('') : "<p>No pending shops</p>";
   }
-  load(); renderSales(); loadSuppliers(); renderPurchases(); loadOrders(); renderInvoices(); renderPOs(); renderLocations(); renderDebtors(); renderCounts(); renderExpenses(); renderMonthlyReport(); updateERPStats(); setTimeout(function(){ renderSales(); renderExpenses(); renderMonthlyReport(); },300);
+  load(); renderSales(); loadSuppliers(); renderPurchases(); loadOrders(); renderInvoices(); renderPOs(); renderLocations(); renderDebtors(); renderCounts(); renderExpenses(); renderMonthlyReport(); renderReturns(); updateERPStats(); setTimeout(function(){ renderSales(); renderExpenses(); renderMonthlyReport(); renderReturns(); },300);
 }
 function approveShop(id){ var savedShops=JSON.parse(localStorage.getItem('sp_new_shops')||'[]'); var f=null; for(var i=0;i<savedShops.length;i++){ if(savedShops[i].id===id) f=savedShops[i]; } if(f){ f.status="Active"; localStorage.setItem('sp_new_shops',JSON.stringify(savedShops)); alert(id+" Approved!"); showDash(); } }
 function logout(){ sessionStorage.removeItem('sp_shop'); location.reload(); }
@@ -869,17 +958,19 @@ function renderSales(){
   document.getElementById('tProfitAll').innerText="Profit All Time: ₦"+allProfit.toLocaleString();
   var byDay={};
   var exps=getExpenses(); var myExps=currentShop&&!currentShop.isAdmin?exps.filter(function(x){return x.shop===currentShop.id}):exps;
-  mySales.forEach(function(s){ var d=s.day || (s.dateISO ? lagosDay(s.dateISO) : "Unknown"); var k=s.dayKey || (s.dateISO ? lagosDayKey(s.dateISO) : d); if(!byDay[k]) byDay[k]={label:d,count:0,total:0,profit:0,exp:0}; byDay[k].count++; byDay[k].total+=s.total||0; byDay[k].profit+=(typeof s.profit==="number"?s.profit:calcProfit(s.price,s.cost,s.qty)); });
-  myExps.forEach(function(e){ var k=e.dayKey||lagosDayKey(e.dateISO); if(!byDay[k]) byDay[k]={label:e.day||lagosDay(e.dateISO),count:0,total:0,profit:0,exp:0}; byDay[k].exp+=e.amount||0; });
+  var rets=getReturns(); var myRets=currentShop&&!currentShop.isAdmin?rets.filter(function(x){return x.shop===currentShop.id}):rets;
+  mySales.forEach(function(s){ var d=s.day || (s.dateISO ? lagosDay(s.dateISO) : "Unknown"); var k=s.dayKey || (s.dateISO ? lagosDayKey(s.dateISO) : d); if(!byDay[k]) byDay[k]={label:d,count:0,total:0,profit:0,exp:0,ret:0,retProfit:0}; byDay[k].count++; byDay[k].total+=s.total||0; byDay[k].profit+=(typeof s.profit==="number"?s.profit:calcProfit(s.price,s.cost,s.qty)); });
+  myExps.forEach(function(e){ var k=e.dayKey||lagosDayKey(e.dateISO); if(!byDay[k]) byDay[k]={label:e.day||lagosDay(e.dateISO),count:0,total:0,profit:0,exp:0,ret:0,retProfit:0}; byDay[k].exp+=e.amount||0; });
+  myRets.forEach(function(r){ var k=r.dayKey||lagosDayKey(r.dateISO); if(!byDay[k]) byDay[k]={label:r.day||lagosDay(r.dateISO),count:0,total:0,profit:0,exp:0,ret:0,retProfit:0}; byDay[k].ret+=r.refund||0; byDay[k].retProfit+=r.profitLoss||0; });
   var days=Object.keys(byDay).sort().reverse();
-  if(days.length===0){ document.getElementById('profitList').innerHTML='<tr><td colspan="6">No sales yet</td></tr>'; }
-  else { var ph=""; days.forEach(function(k){ ph+="<tr><td>"+byDay[k].label+"</td><td>"+byDay[k].count+"</td><td>₦"+byDay[k].total.toLocaleString()+"</td><td>₦"+byDay[k].profit.toLocaleString()+"</td><td>₦"+byDay[k].exp.toLocaleString()+"</td><td><b>₦"+(byDay[k].profit-byDay[k].exp).toLocaleString()+"</b></td></tr>"; }); document.getElementById('profitList').innerHTML=ph; }
+  if(days.length===0){ document.getElementById('profitList').innerHTML='<tr><td colspan="7">No sales yet</td></tr>'; }
+  else { var ph=""; days.forEach(function(k){ var net=(byDay[k].profit-byDay[k].retProfit)-byDay[k].exp; ph+="<tr><td>"+byDay[k].label+"</td><td>"+byDay[k].count+"</td><td>₦"+byDay[k].total.toLocaleString()+"</td><td>₦"+byDay[k].profit.toLocaleString()+"</td><td>₦"+byDay[k].exp.toLocaleString()+"</td><td>₦"+byDay[k].ret.toLocaleString()+"</td><td><b>₦"+net.toLocaleString()+"</b></td></tr>"; }); document.getElementById('profitList').innerHTML=ph; }
   if(mySales.length===0){ document.getElementById('salesList').innerHTML=""; document.getElementById('noSales').style.display='block'; return; }
   document.getElementById('noSales').style.display='none';
   var html="";
   for(var i=0;i<mySales.length;i++){ var s=mySales[i]; var disp = s.dateISO ? lagosDate(s.dateISO) : (s.date||"-"); var pr=(typeof s.profit==="number"?s.profit:calcProfit(s.price,s.cost,s.qty)); html+="<tr><td>"+disp+"</td><td>"+(s.customer||"Walk-in Customer")+"</td><td>"+s.name+"</td><td>"+s.qty+"</td><td>₦"+s.price.toLocaleString()+"</td><td>₦"+(s.cost||0).toLocaleString()+"</td><td><b>₦"+s.total.toLocaleString()+"</b></td><td>₦"+pr.toLocaleString()+"</td></tr>"; }
   document.getElementById('salesList').innerHTML=html;
-  renderExpenses(); renderMonthlyReport();
+  renderExpenses(); renderMonthlyReport(); renderReturns();
 }
 function clearSales(){
   if(!confirm("Clear all sales history?")) return;
