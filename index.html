@@ -3,7 +3,7 @@
 <html>
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>StockPilot - Full ERP/WMS + Returns</title>
+<title>StockPilot - Full ERP/WMS + Expiry</title>
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 <style>
 *{box-sizing:border-box} body{font-family:Arial;margin:0;background:#eef2f7}
@@ -30,6 +30,8 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 .receipt h3{text-align:center;margin:5px 0}
 .receipt hr{border-top:1px dashed #333}
 .lowAlert{background:#fde2e2;border:2px solid #c0392b;color:#c0392b;padding:15px;border-radius:12px;margin-bottom:15px;display:none;font-weight:bold}
+.expAlert{background:#fde2e2;border:2px solid #c0392b;color:#c0392b;padding:15px;border-radius:12px;margin-bottom:15px;display:none;font-weight:bold}
+.expWarn{background:#fef9e7;border:2px solid #e67e22;color:#7e5109;padding:15px;border-radius:12px;margin-bottom:15px;display:none;font-weight:bold}
 .barcodeBox{background:#fff;padding:10px;border-radius:10px;text-align:center}
 .infoBox{background:#fff3cd;padding:10px;border-radius:8px;margin:8px 0;font-size:14px}
 .invoiceBox{background:#fff;padding:15px;border-radius:12px;margin-top:15px;text-align:left}
@@ -38,7 +40,7 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 </head>
 <body>
 <div id="loginPage">
-<div class="top"><b>📦 StockPilot</b><br><small>SPIMS • Multi-Shop • Full ERP/WMS + Returns</small></div>
+<div class="top"><b>📦 StockPilot</b><br><small>SPIMS • Multi-Shop • Full ERP/WMS + Expiry</small></div>
 <div class="wrap"><div class="loginBox">
 <h2>Login to Your Shop</h2>
 <input id="shop" placeholder="Shop ID - e.g STEVE123" autocomplete="off">
@@ -66,6 +68,8 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <div class="top"><div><b>📦 StockPilot</b><br><small id="shopLabel"></small></div><button onclick="logout()" style="background:#ffcc00;color:#000;padding:8px 12px">Logout</button></div>
 <div class="wrap">
 <div id="lowAlert" class="lowAlert">⚠️ LOW STOCK ALERT: <span id="lowAlertText"></span></div>
+<div id="expAlert" class="expAlert">⛔ EXPIRED: <span id="expAlertText"></span></div>
+<div id="expWarn" class="expWarn">⚠️ GO SOON EXPIRE: <span id="expWarnText"></span></div>
 <div id="smartBox" style="background:#fff;padding:15px;border-radius:12px;margin-bottom:15px;border:2px solid #6c3483">
 <b>🤖 Smart Reorder - Wetin Go Finish Soon</b>
 <p style="font-size:13px;color:#555">Na AI calculation: e check how fast you dey sell for last 7 days</p>
@@ -89,6 +93,8 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <div class="card" style="background:#6c3483;color:#fff"><small>🏆 Top Product This Month</small><h2 id="tMonthTop" style="font-size:20px">-</h2><small id="tMonthTopQty">-</small></div>
 <div class="card" style="background:#e74c3c;color:#fff"><small>↩️ Returns Today</small><h2 id="tRetToday">₦0</h2><small id="tRetAll">Returns All Time: ₦0</small></div>
 <div class="card" style="background:#f39c12;color:#fff"><small>↩️ Total Returns Count</small><h2 id="tRetCount">0</h2><small>Products wey customer bring back</small></div>
+<div class="card" style="background:#c0392b;color:#fff"><small>⛔ Expired Products</small><h2 id="tExpired">0</h2><small id="tExpiredList">No expired</small></div>
+<div class="card" style="background:#e67e22;color:#fff"><small>⚠️ Go Expire in 30 Days</small><h2 id="tExpiring">0</h2><small id="tExpiringList">All good</small></div>
 </div>
 <div class="addBox">
 <b>➕ Add New Product</b>
@@ -103,15 +109,24 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <input id="newCategory" placeholder="Category - e.g Drinks">
 <input id="newBarcode" placeholder="Barcode - leave empty to auto-generate">
 </div>
+<div class="flex">
+<label style="font-size:13px">Expiry Date (leave empty if e no dey expire - e.g PPE):<br><input id="newExpiry" type="date"></label>
+</div>
 <select id="newLocation"><option value="Main Warehouse">Main Warehouse</option></select>
 <button onclick="addProduct()" style="width:100%">Add Product</button>
 <p id="addMsg" class="okmsg"></p>
 </div>
 
-<!-- RETURNS - NEW -->
+<!-- EXPIRY REPORT - NEW -->
+<div class="addBox" style="border:2px solid #c0392b">
+<b>📅 Expiry Report - Which Product Go Expire Soon?</b>
+<p style="font-size:13px;color:#555">Red = Don Expire, Orange = Go expire in 7 days, Yellow = Go expire in 30 days. Sell the ones wey go expire first.</p>
+<table><thead><tr><th>Product</th><th>Qty</th><th>Expiry Date</th><th>Days Left</th><th>Status</th><th>Action</th></tr></thead><tbody id="expiryList"></tbody></table>
+<p id="noExpiry" style="text-align:center;color:#888">No expiry date set for any product yet. Edit product to add expiry.</p>
+</div>
+
 <div class="addBox" style="border:2px solid #e74c3c">
 <b>↩️ Returns / Refund - Customer Bring Product Back</b>
-<p style="font-size:13px;color:#555">If customer bring product back, choose product, qty, reason. Stock go increase back, sales/profit go reduce automatically, refund go show.</p>
 <input id="retCustomer" placeholder="Customer Name - e.g Test, Mama Nkechi">
 <select id="retProduct"><option value="">Choose Product wey dem return...</option></select>
 <div id="retInfo" class="infoBox">Select product to see Selling Price</div>
@@ -127,7 +142,6 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <table style="margin-top:10px"><thead><tr><th>Date</th><th>Customer</th><th>Product</th><th>Qty</th><th>Refund</th><th>Reason</th><th>Action</th></tr></thead><tbody id="retList"></tbody></table>
 <p id="noRet" style="text-align:center;color:#888">No returns yet</p>
 </div>
-
 <div class="addBox" style="border:2px solid #7d3c98">
 <b>💸 Expenses - Real Profit Calculator</b>
 <select id="expCategory">
@@ -224,7 +238,7 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <input id="search" placeholder="🔍 Search by name, category or barcode..." oninput="filter()" style="margin-top:10px">
 <button onclick="load()" style="margin-top:10px">🔄 Refresh</button>
 <p id="status"></p>
-<table><thead><tr><th>Product</th><th>Location</th><th>Barcode</th><th>Qty</th><th>Selling Price</th><th>Cost</th><th>Category</th><th>Min Reorder</th><th>Status</th><th>Action</th></tr></thead><tbody id="list"></tbody></table>
+<table><thead><tr><th>Product</th><th>Location</th><th>Barcode</th><th>Qty</th><th>Selling Price</th><th>Cost</th><th>Category</th><th>Min Reorder</th><th>Expiry</th><th>Status</th><th>Action</th></tr></thead><tbody id="list"></tbody></table>
 <div style="background:#fff;padding:15px;border-radius:12px;margin-top:25px;border:2px solid #0f2a4a">
 <b>📅 Monthly Report - Full Month Summary</b>
 <h3 id="monthTitle" style="color:#0f2a4a">This Month</h3>
@@ -284,6 +298,7 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 </div>
 <p id="sellTotalText" style="font-weight:bold;font-size:19px">Total: ₦0</p>
 <p id="sellProfitText" style="font-weight:bold;color:#2980b9">Profit: ₦0</p>
+<p id="sellExpiryWarn" style="font-weight:bold;color:#c0392b"></p>
 <button onclick="confirmSell()" style="width:100%;background:#1e8449">Confirm Sell + Generate Invoice ✅</button>
 <button onclick="closeSell()" style="width:100%;background:#ccc;color:#000;margin-top:8px">Cancel</button>
 <p id="sellMsg" class="err"></p>
@@ -295,6 +310,7 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <p>Cost Price ₦</p><input id="editCostInput" type="number" min="0">
 <p>Reorder At</p><input id="editReorderInput" type="number" min="0">
 <p>Barcode</p><input id="editBarcodeInput" type="text">
+<p>Expiry Date (leave empty if e no dey expire)</p><input id="editExpiryInput" type="date">
 <button onclick="confirmEdit()" style="width:100%;background:#0f2a4a">Save Changes ✅</button>
 <button onclick="closeEdit()" style="width:100%;background:#ccc;color:#000;margin-top:8px">Cancel</button>
 <p id="editMsg" class="err"></p>
@@ -337,9 +353,39 @@ function getExpenses(){ try{ return JSON.parse(localStorage.getItem('sp_expenses
 function saveExpenses(e){ localStorage.setItem('sp_expenses',JSON.stringify(e)); }
 function getReturns(){ try{ return JSON.parse(localStorage.getItem('sp_returns')||'[]'); }catch(e){ return []; } }
 function saveReturns(r){ localStorage.setItem('sp_returns',JSON.stringify(r)); }
+function getExpiryMap(){ try{ return JSON.parse(localStorage.getItem('sp_expiry')||'{}'); }catch(e){ return {}; } }
+function saveExpiryMap(m){ localStorage.setItem('sp_expiry',JSON.stringify(m)); }
+function expiryDaysLeft(dateStr){ if(!dateStr) return null; var today=new Date(); today.setHours(0,0,0,0); var exp=new Date(dateStr); exp.setHours(0,0,0,0); return Math.floor((exp-today)/86400000); }
+function expiryStatus(dateStr){ var d=expiryDaysLeft(dateStr); if(d===null) return {label:"No expiry",color:"#888",bg:"#f8f9fa"}; if(d<0) return {label:"EXPIRED "+Math.abs(d)+" days ago",color:"#c0392b",bg:"#fde2e2"}; if(d===0) return {label:"EXPIRES TODAY!",color:"#c0392b",bg:"#fde2e2"}; if(d<=7) return {label:"Expires in "+d+" days",color:"#e67e22",bg:"#fef9e7"}; if(d<=30) return {label:"Expires in "+d+" days",color:"#7e5109",bg:"#fef9e7"}; return {label:d+" days left",color:"#1e8449",bg:"#d5f5e3"}; }
 function numFromEl(id){ var el=document.getElementById(id); if(!el) return 0; var v=el.innerText.replace(/[^0-9-]/g,''); return parseInt(v)||0; }
 function numFromSmall(id){ var el=document.getElementById(id); if(!el) return 0; var m=el.innerText.match(/₦([\d,]+)/); return m?parseInt(m[1].replace(/,/g,'')):0; }
-// RETURNS - NEW
+// EXPIRY - NEW
+function renderExpiry(){
+  var map=getExpiryMap();
+  var items=all.map(function(p){ var exp=map[p.name]||""; return {prod:p,exp:exp,days:expiryDaysLeft(exp)}; }).filter(function(x){ return x.exp!==""; });
+  items.sort(function(a,b){ return a.days-b.days; });
+  var expired=items.filter(function(x){ return x.days<0; });
+  var expiring=items.filter(function(x){ return x.days>=0 && x.days<=30; });
+  var el1=document.getElementById('tExpired'); if(el1) el1.innerText=expired.length;
+  var el1b=document.getElementById('tExpiredList'); if(el1b) el1b.innerText=expired.length?expired.map(function(x){return x.prod.name}).join(", "):"No expired";
+  var el2=document.getElementById('tExpiring'); if(el2) el2.innerText=expiring.length;
+  var el2b=document.getElementById('tExpiringList'); if(el2b) el2b.innerText=expiring.length?expiring.map(function(x){return x.prod.name+" ("+x.days+" days)"}).join(", "):"All good";
+  var ea=document.getElementById('expAlert'); var eaT=document.getElementById('expAlertText');
+  if(expired.length){ ea.style.display='block'; eaT.innerText=expired.map(function(x){return x.prod.name+" ("+x.prod.qty+" left, expired "+Math.abs(x.days)+" days ago)"}).join(" • "); } else { ea.style.display='none'; }
+  var ew=document.getElementById('expWarn'); var ewT=document.getElementById('expWarnText');
+  var soon=items.filter(function(x){ return x.days>=0 && x.days<=30; });
+  if(soon.length){ ew.style.display='block'; ewT.innerText=soon.map(function(x){return x.prod.name+" ("+x.prod.qty+" left, "+x.days+" days left - "+x.exp+")"}).join(" • "); } else { ew.style.display='none'; }
+  if(items.length===0){ document.getElementById('expiryList').innerHTML=""; document.getElementById('noExpiry').style.display='block'; return; }
+  document.getElementById('noExpiry').style.display='none';
+  var html="";
+  items.forEach(function(x){
+    var st=expiryStatus(x.exp);
+    var idx=all.indexOf(x.prod);
+    html+="<tr><td><b>"+x.prod.name+"</b></td><td>"+x.prod.qty+"</td><td>"+x.exp+"</td><td>"+x.days+" days</td><td><span class='badge' style='background:"+st.bg+";color:"+st.color+"'>"+st.label+"</span></td><td><button class='smallBtn' onclick='editQty("+idx+")'>Edit Expiry</button> <button class='smallBtn' style='background:#c0392b' onclick='clearExpiry(\""+x.prod.name.replace(/"/g,'')+"\")'>Clear</button></td></tr>";
+  });
+  document.getElementById('expiryList').innerHTML=html;
+}
+function clearExpiry(name){ if(!confirm("Clear expiry for "+name+"?")) return; var map=getExpiryMap(); delete map[name]; saveExpiryMap(map); renderExpiry(); render(); }
 function renderReturnDropdown(){
   var sel=document.getElementById('retProduct'); if(!sel) return;
   var cur=sel.value; sel.innerHTML='<option value="">Choose Product wey dem return...</option>'+all.map(function(p,i){ return '<option value="'+i+'">'+p.name+' (Sell ₦'+p.price.toLocaleString()+' | You get '+p.qty+')</option>'; }).join('');
@@ -396,7 +442,7 @@ function renderReturns(){
   var el3=document.getElementById('tRetCount'); if(el3) el3.innerText=mine.length;
 }
 function deleteReturn(idx){
-  if(!confirm("Delete this return? Stock NO go change back, only history go clear. If you wan reverse stock, do Stock Count.")) return;
+  if(!confirm("Delete this return? Stock NO go change back, only history go clear.")) return;
   var rets=getReturns(); rets.splice(idx,1); saveReturns(rets); renderReturns(); renderSales();
 }
 function clearReturns(){
@@ -823,7 +869,7 @@ function showDash(){
     var pending=getAllShops().filter(function(x){return x.status==="Pending"});
     document.getElementById('pendingBox').innerHTML = pending.length ? "<hr><b>⏳ Pending Approvals</b><br>"+pending.map(function(r){return r.name+" ("+r.id+") <button onclick=\"approveShop('"+r.id+"')\" style=\"padding:5px 10px\">Approve</button><br>"}).join('') : "<p>No pending shops</p>";
   }
-  load(); renderSales(); loadSuppliers(); renderPurchases(); loadOrders(); renderInvoices(); renderPOs(); renderLocations(); renderDebtors(); renderCounts(); renderExpenses(); renderMonthlyReport(); renderReturns(); updateERPStats(); setTimeout(function(){ renderSales(); renderExpenses(); renderMonthlyReport(); renderReturns(); },300);
+  load(); renderSales(); loadSuppliers(); renderPurchases(); loadOrders(); renderInvoices(); renderPOs(); renderLocations(); renderDebtors(); renderCounts(); renderExpenses(); renderMonthlyReport(); renderReturns(); renderExpiry(); updateERPStats(); setTimeout(function(){ renderSales(); renderExpenses(); renderMonthlyReport(); renderReturns(); renderExpiry(); },300);
 }
 function approveShop(id){ var savedShops=JSON.parse(localStorage.getItem('sp_new_shops')||'[]'); var f=null; for(var i=0;i<savedShops.length;i++){ if(savedShops[i].id===id) f=savedShops[i]; } if(f){ f.status="Active"; localStorage.setItem('sp_new_shops',JSON.stringify(savedShops)); alert(id+" Approved!"); showDash(); } }
 function logout(){ sessionStorage.removeItem('sp_shop'); location.reload(); }
@@ -842,14 +888,16 @@ function addProduct(){
   var category=document.getElementById('newCategory').value.trim()||"General";
   var barcode=document.getElementById('newBarcode').value.trim().toUpperCase()||makeBarcode();
   var loc=document.getElementById('newLocation').value||"Main Warehouse";
+  var expiry=document.getElementById('newExpiry').value||"";
   if(!name){ document.getElementById('addMsg').innerText="❌ Type product name first"; return; }
   if(!price){ document.getElementById('addMsg').innerText="❌ Put Selling Price! E.g 500"; return; }
   document.getElementById('addMsg').innerText="⏳ Adding to Supabase...";
   callProducts("add",{name:name,quantity:qty,price:price,sell_price:price,cost_price:cost,reorder_at:reorder,barcode:barcode,category:category,shop_id:currentShop.id})
   .then(function(data){
     var map=getProdLoc(); map[name]=loc; saveProdLoc(map);
-    document.getElementById('addMsg').innerText="✅ Added! "+name+" to "+loc;
-    document.getElementById('newName').value=""; document.getElementById('newQty').value=""; document.getElementById('newPrice').value=""; document.getElementById('newCost').value=""; document.getElementById('newCategory').value=""; document.getElementById('newBarcode').value=""; load(); })
+    if(expiry){ var em=getExpiryMap(); em[name]=expiry; saveExpiryMap(em); }
+    document.getElementById('addMsg').innerText="✅ Added! "+name+" to "+loc+(expiry?" - Expiry "+expiry:"");
+    document.getElementById('newName').value=""; document.getElementById('newQty').value=""; document.getElementById('newPrice').value=""; document.getElementById('newCost').value=""; document.getElementById('newCategory').value=""; document.getElementById('newBarcode').value=""; document.getElementById('newExpiry').value=""; load(); })
   .catch(function(e){ document.getElementById('addMsg').innerText="❌ "+e.message; });
 }
 function changeQty(index,delta){
@@ -867,6 +915,8 @@ function sellProduct(index){
   document.getElementById('sellDiscountInput').value=0;
   document.getElementById('sellPaidInput').value="";
   document.getElementById('sellMsg').innerText="";
+  var expMap=getExpiryMap(); var exp=expMap[item.name]||""; var warn=document.getElementById('sellExpiryWarn');
+  if(exp){ var d=expiryDaysLeft(exp); if(d<0) warn.innerText="⛔ THIS PRODUCT DON EXPIRE! ("+exp+" - "+Math.abs(d)+" days ago) - No sell am!"; else if(d<=7) warn.innerText="⚠️ E go expire in "+d+" days ("+exp+") - Sell am quick!"; else warn.innerText=""; } else warn.innerText="";
   document.getElementById('sellModal').style.display='flex';
   updateSellTotal();
 }
@@ -902,6 +952,8 @@ function confirmSell(){
   if(sellQty<=0){ document.getElementById('sellMsg').innerText="Type correct quantity"; return; }
   if(sellPrice<=0){ document.getElementById('sellMsg').innerText="Type price! E.g 500"; return; }
   if(sellQty>item.qty){ document.getElementById('sellMsg').innerText="No enough stock! You get only "+item.qty; return; }
+  var expMap=getExpiryMap(); var exp=expMap[item.name]||"";
+  if(exp && expiryDaysLeft(exp)<0){ if(!confirm("⛔ "+item.name+" DON EXPIRE on "+exp+"! You still wan sell am? Customer fit complain.")) return; }
   document.getElementById('sellMsg').innerText="⏳ Selling...";
   updateSellTotal();
   var calc=window._lastInvoiceCalc||{subtotal:sellQty*sellPrice,discount:0,vat:0,total:sellQty*sellPrice,paid:sellQty*sellPrice,balance:0,vatOn:false};
@@ -986,6 +1038,7 @@ function editQty(index){
   document.getElementById('editCostInput').value=item.cost||0;
   document.getElementById('editReorderInput').value=item.reorder||10;
   document.getElementById('editBarcodeInput').value=item.barcode||"";
+  var em=getExpiryMap(); document.getElementById('editExpiryInput').value=em[item.name]||"";
   document.getElementById('editMsg').innerText="";
   document.getElementById('editModal').style.display='flex';
 }
@@ -998,16 +1051,17 @@ function confirmEdit(){
   var nCost=parseFloat(document.getElementById('editCostInput').value)||0;
   var nReorder=parseFloat(document.getElementById('editReorderInput').value)||10;
   var nBarcode=document.getElementById('editBarcodeInput').value.trim().toUpperCase()||item.barcode;
+  var nExpiry=document.getElementById('editExpiryInput').value||"";
   if(isNaN(nQty) || isNaN(nPrice)){ document.getElementById('editMsg').innerText="Type Qty and Price"; return; }
   document.getElementById('editMsg').innerText="⏳ Saving...";
   callProducts("update",{id:item.id,quantity:nQty,price:nPrice,sell_price:nPrice,cost_price:nCost,reorder_at:nReorder,barcode:nBarcode})
-  .then(function(){ closeEdit(); alert("Saved! "+item.name); load(); })
+  .then(function(){ var em=getExpiryMap(); if(nExpiry) em[item.name]=nExpiry; else delete em[item.name]; saveExpiryMap(em); closeEdit(); alert("Saved! "+item.name+(nExpiry?" - Expiry "+nExpiry:"")); load(); renderExpiry(); })
   .catch(function(e){ document.getElementById('editMsg').innerText="Error: "+e.message; });
 }
 function deleteProduct(index){
   var item=all[index]; if(!item) return;
   if(!confirm("Delete "+item.name+"?")) return;
-  callProducts("delete",{id:item.id}).then(function(){ load(); });
+  callProducts("delete",{id:item.id}).then(function(){ var em=getExpiryMap(); delete em[item.name]; saveExpiryMap(em); load(); });
 }
 function getHiddenOrders(){ try{ return JSON.parse(localStorage.getItem('sp_hidden_orders')||'[]'); }catch(e){ return []; } }
 function loadOrders(){
@@ -1063,7 +1117,7 @@ function load(){
   .then(function(data){
     all=data.map(function(x){ var sp=Number(x.price)||Number(x.sell_price)||Number(x.selling_price)||0; return {id:x.id,name:x.name,qty:Number(x.quantity)||0,price:sp,cost:Number(x.cost_price)||0,barcode:x.barcode||"SP-"+String(x.id).substring(0,6).toUpperCase(),category:x.category||"General",reorder:Number(x.reorder_at)||10,shop:x.shop_id||"Shop"}; });
     fixOldSales();
-    render(); renderPurchaseDropdowns(); renderProductDropdowns(); renderLocations();
+    render(); renderPurchaseDropdowns(); renderProductDropdowns(); renderLocations(); renderExpiry();
     document.getElementById('status').innerText="Loaded: "+all.length+" items from Supabase ✅ | Today: "+lagosDay(new Date());
   }).catch(function(e){ document.getElementById('status').innerText="Error: "+e.message; });
 }
@@ -1100,16 +1154,16 @@ function render(){
   var lowList=list.filter(function(x){return x.qty<=x.reorder});
   document.getElementById('tLow').innerText=lowList.length;
   document.getElementById('tOk').innerText=list.filter(function(x){return x.qty>x.reorder}).length;
-  renderSmartReorder();
+  renderSmartReorder(); renderExpiry();
   document.getElementById('totalMoney').innerText="₦"+list.reduce(function(a,b){return a+(b.qty*b.price)},0).toLocaleString();
   if(lowList.length>0){
     document.getElementById('lowAlert').style.display='block';
     document.getElementById('lowAlertText').innerText=lowList.map(function(x){return x.name+" ("+x.qty+" left, reorder at "+x.reorder+")"}).join(" • ");
   } else { document.getElementById('lowAlert').style.display='none'; }
-  var map=getProdLoc();
+  var map=getProdLoc(); var expMap=getExpiryMap();
   var html="";
-  for(var i=0;i<all.length;i++){ var x=all[i]; if(!matchesSearch(x,q)) continue; var loc=map[x.name]||"Main Warehouse"; html+="<tr><td>"+x.name+"</td><td>"+loc+"</td><td>"+x.barcode+" <button class='smallBtn' onclick='showBarcode("+i+")'>Show</button></td><td>"+x.qty+"</td><td><b>₦"+x.price.toLocaleString()+"</b></td><td>₦"+(x.cost||0).toLocaleString()+"</td><td>"+x.category+"</td><td>"+x.reorder+"</td><td><span class=\"badge "+(x.qty<=x.reorder?'low':'ok')+"\">"+(x.qty<=x.reorder?'LOW - REORDER':'OK')+"</span></td><td><button class=\"smallBtn\" onclick=\"changeQty("+i+",-1)\">-</button><button class=\"smallBtn\" onclick=\"changeQty("+i+",1)\">+</button><button class=\"smallBtn\" style=\"background:#1e8449\" onclick=\"sellProduct("+i+")\">Sell</button><button class=\"smallBtn\" onclick=\"editQty("+i+")\">Edit</button><button class=\"smallBtn\" style=\"background:#c0392b\" onclick=\"deleteProduct("+i+")\">Delete</button></td></tr>"; }
-  document.getElementById('list').innerHTML=html||'<tr><td colspan="10">No items</td></tr>';
+  for(var i=0;i<all.length;i++){ var x=all[i]; if(!matchesSearch(x,q)) continue; var loc=map[x.name]||"Main Warehouse"; var exp=expMap[x.name]||""; var expCell=exp?expiryStatus(exp).label:"-"; html+="<tr><td>"+x.name+"</td><td>"+loc+"</td><td>"+x.barcode+" <button class='smallBtn' onclick='showBarcode("+i+")'>Show</button></td><td>"+x.qty+"</td><td><b>₦"+x.price.toLocaleString()+"</b></td><td>₦"+(x.cost||0).toLocaleString()+"</td><td>"+x.category+"</td><td>"+x.reorder+"</td><td>"+expCell+(exp?"<br><small>"+exp+"</small>":"")+"</td><td><span class=\"badge "+(x.qty<=x.reorder?'low':'ok')+"\">"+(x.qty<=x.reorder?'LOW - REORDER':'OK')+"</span></td><td><button class=\"smallBtn\" onclick=\"changeQty("+i+",-1)\">-</button><button class=\"smallBtn\" onclick=\"changeQty("+i+",1)\">+</button><button class=\"smallBtn\" style=\"background:#1e8449\" onclick=\"sellProduct("+i+")\">Sell</button><button class=\"smallBtn\" onclick=\"editQty("+i+")\">Edit</button><button class=\"smallBtn\" style=\"background:#c0392b\" onclick=\"deleteProduct("+i+")\">Delete</button></td></tr>"; }
+  document.getElementById('list').innerHTML=html||'<tr><td colspan="11">No items</td></tr>';
 }
 function filter(){ render(); }
 function matchesSearch(x,q){
