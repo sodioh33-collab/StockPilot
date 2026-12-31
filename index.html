@@ -3,7 +3,7 @@
 <html>
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>StockPilot - Full ERP/WMS + Expiry</title>
+<title>StockPilot - Full ERP/WMS + Customers</title>
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 <style>
 *{box-sizing:border-box} body{font-family:Arial;margin:0;background:#eef2f7}
@@ -40,7 +40,7 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 </head>
 <body>
 <div id="loginPage">
-<div class="top"><b>📦 StockPilot</b><br><small>SPIMS • Multi-Shop • Full ERP/WMS + Expiry</small></div>
+<div class="top"><b>📦 StockPilot</b><br><small>SPIMS • Multi-Shop • Full ERP/WMS + Customers</small></div>
 <div class="wrap"><div class="loginBox">
 <h2>Login to Your Shop</h2>
 <input id="shop" placeholder="Shop ID - e.g STEVE123" autocomplete="off">
@@ -95,6 +95,8 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <div class="card" style="background:#f39c12;color:#fff"><small>↩️ Total Returns Count</small><h2 id="tRetCount">0</h2><small>Products wey customer bring back</small></div>
 <div class="card" style="background:#c0392b;color:#fff"><small>⛔ Expired Products</small><h2 id="tExpired">0</h2><small id="tExpiredList">No expired</small></div>
 <div class="card" style="background:#e67e22;color:#fff"><small>⚠️ Go Expire in 30 Days</small><h2 id="tExpiring">0</h2><small id="tExpiringList">All good</small></div>
+<div class="card" style="background:#2980b9;color:#fff"><small>👥 Total Customers</small><h2 id="tCustCount">0</h2><small id="tCustTop">-</small></div>
+<div class="card" style="background:#8e44ad;color:#fff"><small>👑 Best Customer (Spend Pass)</small><h2 id="tCustBest" style="font-size:20px">-</h2><small id="tCustBestAmt">-</small></div>
 </div>
 <div class="addBox">
 <b>➕ Add New Product</b>
@@ -117,14 +119,27 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <p id="addMsg" class="okmsg"></p>
 </div>
 
-<!-- EXPIRY REPORT - NEW -->
+<!-- CUSTOMERS LIST - NEW -->
+<div class="addBox" style="border:2px solid #2980b9">
+<b>👥 Customers List - Who Be Your Loyal Customer?</b>
+<p style="font-size:13px;color:#555">Customers dey create automatically when you sell to dem. Add phone number for dem so you fit call dem. Best customer = person wey spend pass.</p>
+<div class="flex">
+<input id="custName" placeholder="Customer Name - e.g Mama Nkechi">
+<input id="custPhone" placeholder="Phone - e.g 0803...">
+</div>
+<input id="custAddress" placeholder="Address (optional) - e.g Port Harcourt">
+<button onclick="addCustomer()" style="width:100%;background:#2980b9">Add Customer ✅</button>
+<p id="custMsg" class="okmsg"></p>
+<input id="custSearch" placeholder="🔍 Search customer by name or phone..." oninput="renderCustomers()" style="margin-top:10px">
+<table style="margin-top:10px"><thead><tr><th>Customer</th><th>Phone</th><th>Orders</th><th>Total Spent</th><th>Owing</th><th>Last Buy</th><th>Action</th></tr></thead><tbody id="customerList"></tbody></table>
+<p id="noCust" style="text-align:center;color:#888">No customers yet. Sell to someone, dem go appear here.</p>
+</div>
+
 <div class="addBox" style="border:2px solid #c0392b">
 <b>📅 Expiry Report - Which Product Go Expire Soon?</b>
-<p style="font-size:13px;color:#555">Red = Don Expire, Orange = Go expire in 7 days, Yellow = Go expire in 30 days. Sell the ones wey go expire first.</p>
 <table><thead><tr><th>Product</th><th>Qty</th><th>Expiry Date</th><th>Days Left</th><th>Status</th><th>Action</th></tr></thead><tbody id="expiryList"></tbody></table>
 <p id="noExpiry" style="text-align:center;color:#888">No expiry date set for any product yet. Edit product to add expiry.</p>
 </div>
-
 <div class="addBox" style="border:2px solid #e74c3c">
 <b>↩️ Returns / Refund - Customer Bring Product Back</b>
 <input id="retCustomer" placeholder="Customer Name - e.g Test, Mama Nkechi">
@@ -278,7 +293,8 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <div id="sellModal" class="modal"><div class="modalBox">
 <h3 id="sellTitle">Sell Product</h3>
 <p style="font-weight:bold">👤 Customer Name:</p>
-<input id="sellCustomerInput" placeholder="e.g Mama Nkechi" value="Walk-in Customer">
+<input id="sellCustomerInput" placeholder="e.g Mama Nkechi" value="Walk-in Customer" list="customerDatalist">
+<datalist id="customerDatalist"></datalist>
 <p style="font-weight:bold;color:#1e8449">Selling Price per one (₦):</p>
 <input id="sellPriceInput" type="number" value="500" min="0" oninput="updateSellTotal()">
 <p>How many you sell?</p>
@@ -327,6 +343,11 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <button onclick="printReceipt()" style="width:100%;background:#0f2a4a;margin-top:8px">🖨️ Print Invoice</button>
 <button onclick="closeReceipt()" style="width:100%;background:#1e8449;margin-top:8px">Done ✅</button>
 </div></div>
+<div id="custModal" class="modal"><div class="modalBox">
+<h3 id="custModalTitle">Customer Details</h3>
+<div id="custModalBody" style="text-align:left"></div>
+<button onclick="closeCustModal()" style="width:100%;background:#0f2a4a;margin-top:10px">Close</button>
+</div></div>
 <script>
 var SHOPS=[];
 var SUPABASE_URL="https://mlhtxpdsymzcmfkrvkug.supabase.co";
@@ -355,11 +376,95 @@ function getReturns(){ try{ return JSON.parse(localStorage.getItem('sp_returns')
 function saveReturns(r){ localStorage.setItem('sp_returns',JSON.stringify(r)); }
 function getExpiryMap(){ try{ return JSON.parse(localStorage.getItem('sp_expiry')||'{}'); }catch(e){ return {}; } }
 function saveExpiryMap(m){ localStorage.setItem('sp_expiry',JSON.stringify(m)); }
+function getCustomersManual(){ try{ return JSON.parse(localStorage.getItem('sp_customers')||'[]'); }catch(e){ return []; } }
+function saveCustomersManual(c){ localStorage.setItem('sp_customers',JSON.stringify(c)); }
 function expiryDaysLeft(dateStr){ if(!dateStr) return null; var today=new Date(); today.setHours(0,0,0,0); var exp=new Date(dateStr); exp.setHours(0,0,0,0); return Math.floor((exp-today)/86400000); }
 function expiryStatus(dateStr){ var d=expiryDaysLeft(dateStr); if(d===null) return {label:"No expiry",color:"#888",bg:"#f8f9fa"}; if(d<0) return {label:"EXPIRED "+Math.abs(d)+" days ago",color:"#c0392b",bg:"#fde2e2"}; if(d===0) return {label:"EXPIRES TODAY!",color:"#c0392b",bg:"#fde2e2"}; if(d<=7) return {label:"Expires in "+d+" days",color:"#e67e22",bg:"#fef9e7"}; if(d<=30) return {label:"Expires in "+d+" days",color:"#7e5109",bg:"#fef9e7"}; return {label:d+" days left",color:"#1e8449",bg:"#d5f5e3"}; }
 function numFromEl(id){ var el=document.getElementById(id); if(!el) return 0; var v=el.innerText.replace(/[^0-9-]/g,''); return parseInt(v)||0; }
 function numFromSmall(id){ var el=document.getElementById(id); if(!el) return 0; var m=el.innerText.match(/₦([\d,]+)/); return m?parseInt(m[1].replace(/,/g,'')):0; }
-// EXPIRY - NEW
+// CUSTOMERS - NEW
+function buildCustomers(){
+  var sales=getSales(); var invs=getInvoices();
+  var manual=getCustomersManual();
+  var map={};
+  manual.forEach(function(c){ var key=(c.name||"").trim().toLowerCase(); if(!key) return; if(!map[key]) map[key]={name:c.name,phone:c.phone||"",address:c.address||"",orders:0,spent:0,owing:0,last:"",lastISO:"",items:{}}; else { map[key].phone=c.phone||map[key].phone; map[key].address=c.address||map[key].address; } });
+  var mySales=currentShop&&!currentShop.isAdmin?sales.filter(function(s){return s.shop===currentShop.id}):sales;
+  mySales.forEach(function(s){
+    var name=(s.customer||"Walk-in Customer").trim(); var key=name.toLowerCase();
+    if(!map[key]) map[key]={name:name,phone:"",address:"",orders:0,spent:0,owing:0,last:"",lastISO:"",items:{}};
+    map[key].orders++; map[key].spent+=s.total||0;
+    var dISO=s.dateISO||""; if(!map[key].lastISO || dISO>map[key].lastISO){ map[key].lastISO=dISO; map[key].last=s.dateISO?lagosDate(s.dateISO):(s.date||""); }
+    var pn=s.name||"Unknown"; map[key].items[pn]=(map[key].items[pn]||0)+(s.qty||0);
+  });
+  var myInvs=currentShop&&!currentShop.isAdmin?invs.filter(function(x){return x.shop===currentShop.id}):invs;
+  myInvs.forEach(function(inv){
+    var name=(inv.customer||"Walk-in Customer").trim(); var key=name.toLowerCase();
+    if(!map[key]) map[key]={name:name,phone:"",address:"",orders:0,spent:0,owing:0,last:"",lastISO:"",items:{}};
+    map[key].owing+=inv.balance||0;
+    // Don't double-count spent if invoice already in sales - invoices are same sale, so don't add spent here, only owing
+  });
+  var list=Object.keys(map).map(function(k){ return map[k]; });
+  list.sort(function(a,b){ return b.spent-a.spent; });
+  return list;
+}
+function addCustomer(){
+  var name=document.getElementById('custName').value.trim();
+  var phone=document.getElementById('custPhone').value.trim();
+  var addr=document.getElementById('custAddress').value.trim();
+  if(!name){ document.getElementById('custMsg').innerText="❌ Type Customer Name first"; return; }
+  var mans=getCustomersManual();
+  var existing=mans.find(function(c){ return c.name.toLowerCase()===name.toLowerCase(); });
+  if(existing){ existing.phone=phone||existing.phone; existing.address=addr||existing.address; saveCustomersManual(mans); document.getElementById('custMsg').innerText="✅ Updated: "+name; }
+  else { mans.unshift({shop:currentShop.id,name:name,phone:phone,address:addr}); saveCustomersManual(mans); document.getElementById('custMsg').innerText="✅ Customer Added: "+name; }
+  document.getElementById('custName').value=""; document.getElementById('custPhone').value=""; document.getElementById('custAddress').value="";
+  renderCustomers();
+}
+function renderCustomers(){
+  var list=buildCustomers();
+  var q=(document.getElementById('custSearch')?document.getElementById('custSearch').value||"":"").toLowerCase();
+  var filtered=list.filter(function(c){ return !q || c.name.toLowerCase().indexOf(q)>-1 || (c.phone||"").indexOf(q)>-1; });
+  // Cards
+  var el=document.getElementById('tCustCount'); if(el) el.innerText=list.length;
+  var el2=document.getElementById('tCustTop'); if(el2) el2.innerText=list.length?list[0].name+" - ₦"+list[0].spent.toLocaleString():"-";
+  var el3=document.getElementById('tCustBest'); if(el3) el3.innerText=list.length?list[0].name:"-";
+  var el4=document.getElementById('tCustBestAmt'); if(el4) el4.innerText=list.length?("₦"+list[0].spent.toLocaleString()+" spent | "+list[0].orders+" orders"):"-";
+  // Datalist for Sell modal
+  var dl=document.getElementById('customerDatalist'); if(dl){ dl.innerHTML=list.map(function(c){ return '<option value="'+c.name+'">'; }).join(''); }
+  if(filtered.length===0){ document.getElementById('customerList').innerHTML=""; document.getElementById('noCust').style.display='block'; return; }
+  document.getElementById('noCust').style.display='none';
+  var html="";
+  filtered.forEach(function(c){
+    var safeName=c.name.replace(/'/g,"\\'");
+    var fav=""; var favQty=0; for(var p in c.items){ if(c.items[p]>favQty){ favQty=c.items[p]; fav=p; } }
+    html+="<tr><td><b>"+c.name+"</b><br><small style='color:#888'>Fav: "+(fav||"-")+" ("+favQty+")</small></td><td>"+(c.phone||"-")+"</td><td>"+c.orders+"</td><td><b>₦"+c.spent.toLocaleString()+"</b></td><td>"+(c.owing>0?"<b style='color:#c0392b'>₦"+c.owing.toLocaleString()+"</b>":"₦0")+"</td><td>"+(c.last||"-")+"</td><td><button class='smallBtn' onclick='viewCustomer(\""+safeName+"\")'>View</button> <button class='smallBtn' style='background:#25D366' onclick='whatsappCustomer(\""+safeName+"\")'>WhatsApp</button> <button class='smallBtn' style='background:#c0392b' onclick='deleteCustomer(\""+safeName+"\")'>Delete</button></td></tr>";
+  });
+  document.getElementById('customerList').innerHTML=html;
+}
+function viewCustomer(name){
+  var list=buildCustomers(); var c=list.find(function(x){ return x.name===name; }); if(!c){ alert("Customer no found"); return; }
+  var sales=getSales(); var mySales=sales.filter(function(s){ return (s.customer||"")==name; });
+  var html="<p><b>"+c.name+"</b><br>Phone: "+(c.phone||"-")+"<br>Address: "+(c.address||"-")+"</p><hr><p>Total Orders: <b>"+c.orders+"</b><br>Total Spent: <b>₦"+c.spent.toLocaleString()+"</b><br>Owing: <b>₦"+c.owing.toLocaleString()+"</b><br>Last Buy: "+(c.last||"-")+"</p><hr><b>What dem buy:</b><br>";
+  var items={}; mySales.forEach(function(s){ items[s.name]=(items[s.name]||0)+(s.qty||0); });
+  for(var p in items){ html+=p+" - "+items[p]+" pcs<br>"; }
+  if(mySales.length===0) html+="No sales yet (customer just added)<br>";
+  document.getElementById('custModalTitle').innerText=c.name+" - Details";
+  document.getElementById('custModalBody').innerHTML=html;
+  document.getElementById('custModal').style.display='flex';
+}
+function closeCustModal(){ document.getElementById('custModal').style.display='none'; }
+function whatsappCustomer(name){
+  var list=buildCustomers(); var c=list.find(function(x){ return x.name===name; });
+  var phone=c&&c.phone?c.phone.replace(/[^0-9]/g,''):"";
+  if(phone.length===10 && phone[0]==='0') phone='234'+phone.slice(1);
+  var text="Hello "+name+", thank you for buying from STEVE123! 🙏 We appreciate you. Come again!";
+  if(phone) window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(text),"_blank");
+  else { var p=prompt("No phone for "+name+". Type phone number to WhatsApp dem (e.g 0803...):"); if(p){ var clean=p.replace(/[^0-9]/g,''); if(clean.length===10&&clean[0]==='0') clean='234'+clean.slice(1); window.open("https://wa.me/"+clean+"?text="+encodeURIComponent(text),"_blank"); } }
+}
+function deleteCustomer(name){
+  if(!confirm("Delete customer "+name+"? Sales history no go delete, only customer record go delete.")) return;
+  var mans=getCustomersManual().filter(function(c){ return c.name!==name; });
+  saveCustomersManual(mans); renderCustomers();
+}
 function renderExpiry(){
   var map=getExpiryMap();
   var items=all.map(function(p){ var exp=map[p.name]||""; return {prod:p,exp:exp,days:expiryDaysLeft(exp)}; }).filter(function(x){ return x.exp!==""; });
@@ -869,7 +974,7 @@ function showDash(){
     var pending=getAllShops().filter(function(x){return x.status==="Pending"});
     document.getElementById('pendingBox').innerHTML = pending.length ? "<hr><b>⏳ Pending Approvals</b><br>"+pending.map(function(r){return r.name+" ("+r.id+") <button onclick=\"approveShop('"+r.id+"')\" style=\"padding:5px 10px\">Approve</button><br>"}).join('') : "<p>No pending shops</p>";
   }
-  load(); renderSales(); loadSuppliers(); renderPurchases(); loadOrders(); renderInvoices(); renderPOs(); renderLocations(); renderDebtors(); renderCounts(); renderExpenses(); renderMonthlyReport(); renderReturns(); renderExpiry(); updateERPStats(); setTimeout(function(){ renderSales(); renderExpenses(); renderMonthlyReport(); renderReturns(); renderExpiry(); },300);
+  load(); renderSales(); loadSuppliers(); renderPurchases(); loadOrders(); renderInvoices(); renderPOs(); renderLocations(); renderDebtors(); renderCounts(); renderExpenses(); renderMonthlyReport(); renderReturns(); renderExpiry(); renderCustomers(); updateERPStats(); setTimeout(function(){ renderSales(); renderExpenses(); renderMonthlyReport(); renderReturns(); renderExpiry(); renderCustomers(); },300);
 }
 function approveShop(id){ var savedShops=JSON.parse(localStorage.getItem('sp_new_shops')||'[]'); var f=null; for(var i=0;i<savedShops.length;i++){ if(savedShops[i].id===id) f=savedShops[i]; } if(f){ f.status="Active"; localStorage.setItem('sp_new_shops',JSON.stringify(savedShops)); alert(id+" Approved!"); showDash(); } }
 function logout(){ sessionStorage.removeItem('sp_shop'); location.reload(); }
@@ -971,7 +1076,7 @@ function confirmSell(){
     sales.unshift({shop:currentShop.id,shopName:currentShop.name,name:item.name,customer:customer,barcode:item.barcode,qty:sellQty,price:sellPrice,cost:cost,total:total,profit:profit,date:lagosDate(nowISO),dateISO:nowISO,day:lagosDay(nowISO),dayKey:lagosDayKey(nowISO)});
     saveSales(sales); renderSales();
     var invs=getInvoices(); invs.unshift(invoice); saveInvoices(invs); renderInvoices(); renderDebtors(); updateERPStats(); window._currentInvoice=invoice;
-    showInvoice(invoice); load();
+    showInvoice(invoice); load(); renderCustomers();
   }).catch(function(e){ document.getElementById('sellMsg').innerText="Error: "+e.message; });
 }
 function showInvoice(inv){
@@ -1022,7 +1127,7 @@ function renderSales(){
   var html="";
   for(var i=0;i<mySales.length;i++){ var s=mySales[i]; var disp = s.dateISO ? lagosDate(s.dateISO) : (s.date||"-"); var pr=(typeof s.profit==="number"?s.profit:calcProfit(s.price,s.cost,s.qty)); html+="<tr><td>"+disp+"</td><td>"+(s.customer||"Walk-in Customer")+"</td><td>"+s.name+"</td><td>"+s.qty+"</td><td>₦"+s.price.toLocaleString()+"</td><td>₦"+(s.cost||0).toLocaleString()+"</td><td><b>₦"+s.total.toLocaleString()+"</b></td><td>₦"+pr.toLocaleString()+"</td></tr>"; }
   document.getElementById('salesList').innerHTML=html;
-  renderExpenses(); renderMonthlyReport(); renderReturns();
+  renderExpenses(); renderMonthlyReport(); renderReturns(); renderCustomers();
 }
 function clearSales(){
   if(!confirm("Clear all sales history?")) return;
@@ -1117,7 +1222,7 @@ function load(){
   .then(function(data){
     all=data.map(function(x){ var sp=Number(x.price)||Number(x.sell_price)||Number(x.selling_price)||0; return {id:x.id,name:x.name,qty:Number(x.quantity)||0,price:sp,cost:Number(x.cost_price)||0,barcode:x.barcode||"SP-"+String(x.id).substring(0,6).toUpperCase(),category:x.category||"General",reorder:Number(x.reorder_at)||10,shop:x.shop_id||"Shop"}; });
     fixOldSales();
-    render(); renderPurchaseDropdowns(); renderProductDropdowns(); renderLocations(); renderExpiry();
+    render(); renderPurchaseDropdowns(); renderProductDropdowns(); renderLocations(); renderExpiry(); renderCustomers();
     document.getElementById('status').innerText="Loaded: "+all.length+" items from Supabase ✅ | Today: "+lagosDay(new Date());
   }).catch(function(e){ document.getElementById('status').innerText="Error: "+e.message; });
 }
