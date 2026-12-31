@@ -3,7 +3,7 @@
 <html>
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>StockPilot - Full ERP/WMS</title>
+<title>StockPilot - Full ERP/WMS + Expenses</title>
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 <style>
 *{box-sizing:border-box} body{font-family:Arial;margin:0;background:#eef2f7}
@@ -38,7 +38,7 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 </head>
 <body>
 <div id="loginPage">
-<div class="top"><b>📦 StockPilot</b><br><small>SPIMS • Multi-Shop • Full ERP/WMS</small></div>
+<div class="top"><b>📦 StockPilot</b><br><small>SPIMS • Multi-Shop • Full ERP/WMS + Expenses</small></div>
 <div class="wrap"><div class="loginBox">
 <h2>Login to Your Shop</h2>
 <input id="shop" placeholder="Shop ID - e.g STEVE123" autocomplete="off">
@@ -73,7 +73,6 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 </div>
 <div id="adminBox" style="display:none;background:#fff;padding:15px;border-radius:12px;margin-bottom:15px"><b>👑 Admin - All Shops</b><p id="shopList"></p><div id="pendingBox"></div></div>
 
-<!-- ERP DASHBOARD CARDS -->
 <div class="cards">
 <div class="card" style="background:#0f2a4a;color:#fff"><small>Total Products Value (Selling Price)</small><h2 id="totalMoney">₦0</h2></div>
 <div class="card" style="background:#1e8449;color:#fff"><small>Total Products</small><h2 id="tItems">-</h2></div>
@@ -82,9 +81,11 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <div class="card"><small>Items OK</small><h2 id="tOk">-</h2></div>
 <div class="card" style="background:#ffcc00;color:#000"><small>💰 Total Sales Today</small><h2 id="tSalesToday">₦0</h2><small id="tSalesCount">0 sales today</small></div>
 <div class="card" style="background:#6c3483;color:#fff"><small>💰 Total Sales All Time</small><h2 id="tSalesAll">₦0</h2></div>
-<div class="card" style="background:#2980b9;color:#fff"><small>📈 Profit Today</small><h2 id="tProfitToday">₦0</h2><small id="tProfitAll">Profit All Time: ₦0</small></div>
+<div class="card" style="background:#2980b9;color:#fff"><small>📈 Profit Today (Before Expenses)</small><h2 id="tProfitToday">₦0</h2><small id="tProfitAll">Profit All Time: ₦0</small></div>
 <div class="card" style="background:#c0392b;color:#fff"><small>💳 Total Money Customers Dey Owe You</small><h2 id="tOwing">₦0</h2><small id="tOwingCount">0 debtors</small></div>
 <div class="card" style="background:#e67e22;color:#fff"><small>📦 Pending Purchase Orders</small><h2 id="tPendingPO">0</h2><small id="tPendingPOAmt">₦0 waiting</small></div>
+<div class="card" style="background:#7d3c98;color:#fff"><small>💸 Expenses Today</small><h2 id="tExpToday">₦0</h2><small id="tExpAll">Expenses All Time: ₦0</small></div>
+<div class="card" style="background:#117a65;color:#fff"><small>✅ REAL Net Profit Today (Profit - Expenses)</small><h2 id="tNetToday">₦0</h2><small id="tNetAll">Net Profit All Time: ₦0</small></div>
 </div>
 
 <div class="addBox">
@@ -105,17 +106,41 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <p id="addMsg" class="okmsg"></p>
 </div>
 
-<!-- 1. LOCATIONS / BINS - WMS -->
+<!-- EXPENSES - NEW ERP -->
+<div class="addBox" style="border:2px solid #7d3c98">
+<b>💸 Expenses - Real Profit Calculator</b>
+<p style="font-size:13px;color:#555">Add money you spend for shop — transport, rent, fuel, salary, etc. Real Profit = Profit - Expenses.</p>
+<select id="expCategory">
+<option value="Transport">Transport</option>
+<option value="Rent">Rent</option>
+<option value="Salary / Staff">Salary / Staff</option>
+<option value="Fuel / Power">Fuel / Power</option>
+<option value="Data / Airtime">Data / Airtime</option>
+<option value="Packaging">Packaging</option>
+<option value="Repairs">Repairs</option>
+<option value="Other">Other</option>
+</select>
+<div class="flex">
+<input id="expAmount" type="number" placeholder="Amount - e.g 5000">
+<input id="expNote" placeholder="Note - e.g Transport to market">
+</div>
+<button onclick="addExpense()" style="width:100%;background:#7d3c98">Add Expense ✅</button>
+<p id="expMsg" class="okmsg"></p>
+<h3 style="margin-top:15px">📋 Expenses List</h3>
+<button onclick="clearExpenses()" style="background:#c0392b">Clear Expenses</button>
+<table style="margin-top:10px"><thead><tr><th>Date</th><th>Category</th><th>Note</th><th>Amount</th><th>Action</th></tr></thead><tbody id="expList"></tbody></table>
+<p id="noExp" style="text-align:center;color:#888">No expenses yet</p>
+</div>
+
 <div class="addBox" style="border:2px solid #2980b9">
-<b>📍 Locations / Bins - WMS - Where Product Dey?</b>
-<p style="font-size:13px;color:#555">E.g Main Warehouse, Shelf A, Shelf B, Store Room. Assign product to location when you add am.</p>
+<b>📍 Locations / Bins - WMS</b>
+<p style="font-size:13px;color:#555">E.g Main Warehouse, Shelf A, Shelf B, Store Room.</p>
 <input id="locName" placeholder="New Location - e.g Shelf A">
 <button onclick="addLocation()" style="width:100%;background:#2980b9">Add Location</button>
 <p id="locMsg" class="okmsg"></p>
 <table style="margin-top:10px"><thead><tr><th>Location</th><th>Products Inside</th><th>Action</th></tr></thead><tbody id="locList"></tbody></table>
 </div>
 
-<!-- 2. PURCHASE ORDER - ERP -->
 <div class="addBox" style="border:2px solid #e67e22">
 <b>📦 Purchase Order - Order Before Goods Arrive</b>
 <p style="font-size:13px;color:#555">Create order to supplier first. E go show PENDING. When goods arrive, press Received - stock go increase automatically.</p>
@@ -132,7 +157,7 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 </div>
 
 <div class="addBox">
-<b>🚚 Suppliers — You fit change anytime</b>
+<b>🚚 Suppliers</b>
 <input id="supName" placeholder="Supplier Name - e.g Alhaji Musa" value="Alhaji Musa">
 <div class="flex">
 <input id="supPhone" placeholder="Phone - e.g 0803...">
@@ -146,7 +171,6 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 </div>
 <div class="addBox">
 <b>🛒 Purchase / Restock From Supplier (Direct)</b>
-<p style="font-size:13px;color:#555">If goods don already arrive and you no create PO, use this one - e go increase stock sharp.</p>
 <select id="purSupplier"><option value="">Choose Supplier...</option></select>
 <select id="purProduct"><option value="">Choose Product...</option></select>
 <div id="restockInfo" class="infoBox">Select product to see Selling Price, Cost Price and Minimum Stock</div>
@@ -166,10 +190,9 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <p id="noPur" style="text-align:center;color:#888">No purchase yet</p>
 </div>
 
-<!-- 3. STOCK COUNT - WMS -->
 <div class="addBox" style="border:2px solid #1e8449">
 <b>🔢 Stock Count / Adjustment - WMS</b>
-<p style="font-size:13px;color:#555">Count for shop, if e no match app, correct am. E go save reason so you fit trace am.</p>
+<p style="font-size:13px;color:#555">Count for shop, if e no match app, correct am.</p>
 <select id="countProduct"><option value="">Choose Product to Count...</option></select>
 <div class="flex">
 <input id="countQty" type="number" placeholder="Real Qty you count for shop - e.g 45">
@@ -191,7 +214,7 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <p id="status"></p>
 <table><thead><tr><th>Product</th><th>Location</th><th>Barcode</th><th>Qty</th><th>Selling Price</th><th>Cost</th><th>Category</th><th>Min Reorder</th><th>Status</th><th>Action</th></tr></thead><tbody id="list"></tbody></table>
 <h3 style="margin-top:25px">📈 Daily Profit Report</h3>
-<table><thead><tr><th>Date</th><th>Sales</th><th>Revenue</th><th>Profit</th></tr></thead><tbody id="profitList"></tbody></table>
+<table><thead><tr><th>Date</th><th>Sales</th><th>Revenue</th><th>Profit</th><th>Expenses</th><th>Net Profit</th></tr></thead><tbody id="profitList"></tbody></table>
 <h3 style="margin-top:25px">🧾 Sales History</h3>
 <button onclick="clearSales()" style="background:#c0392b">Clear History</button>
 <table style="margin-top:10px"><thead><tr><th>Date / Time</th><th>Customer</th><th>Product</th><th>Qty</th><th>Selling Price</th><th>Cost</th><th>Total</th><th>Profit</th></tr></thead><tbody id="salesList"></tbody></table>
@@ -206,7 +229,6 @@ th{background:#0f2a4a;color:#fff;padding:10px;text-align:left} td{padding:10px;b
 <p id="noInvoices" style="text-align:center;color:#888">No invoices yet - Sell something to generate invoice</p>
 </div>
 
-<!-- 4. DEBTORS / OWING LIST - ERP -->
 <div class="invoiceBox" style="border:2px solid #c0392b">
 <b>💳 Customer Owing List - Debtors - ERP</b>
 <p style="font-size:13px;color:#555">All customers wey never pay full, for one place. Press Collect Payment when dem pay.</p>
@@ -296,7 +318,57 @@ function getSales(){ try{ return JSON.parse(localStorage.getItem('sp_sales')||'[
 function saveSales(s){ localStorage.setItem('sp_sales',JSON.stringify(s)); }
 function getInvoices(){ try{ return JSON.parse(localStorage.getItem('sp_invoices')||'[]'); }catch(e){ return []; } }
 function saveInvoices(inv){ localStorage.setItem('sp_invoices',JSON.stringify(inv)); }
-// NEW ERP/WMS HELPERS
+// EXPENSES HELPERS - NEW
+function getExpenses(){ try{ return JSON.parse(localStorage.getItem('sp_expenses')||'[]'); }catch(e){ return []; } }
+function saveExpenses(e){ localStorage.setItem('sp_expenses',JSON.stringify(e)); }
+function addExpense(){
+  var cat=document.getElementById('expCategory').value;
+  var amt=parseFloat(document.getElementById('expAmount').value)||0;
+  var note=document.getElementById('expNote').value.trim()||cat;
+  if(amt<=0){ document.getElementById('expMsg').innerText="❌ Type correct amount"; return; }
+  var exps=getExpenses();
+  exps.unshift({shop:currentShop.id,category:cat,amount:amt,note:note,date:lagosDate(new Date()),dateISO:new Date().toISOString(),day:lagosDay(new Date()),dayKey:lagosDayKey(new Date())});
+  saveExpenses(exps);
+  document.getElementById('expMsg').innerText="✅ Expense Added: "+cat+" ₦"+amt.toLocaleString()+" - "+note;
+  document.getElementById('expAmount').value=""; document.getElementById('expNote').value="";
+  renderExpenses(); renderSales();
+}
+function renderExpenses(){
+  var exps=getExpenses();
+  var mine=currentShop&&!currentShop.isAdmin?exps.filter(function(x){return x.shop===currentShop.id}):exps;
+  if(mine.length===0){ document.getElementById('expList').innerHTML=""; document.getElementById('noExp').style.display='block'; return; }
+  document.getElementById('noExp').style.display='none';
+  var html="";
+  mine.forEach(function(e){
+    var idx=exps.indexOf(e);
+    html+="<tr><td>"+e.date+"</td><td><b>"+e.category+"</b></td><td>"+e.note+"</td><td><b style='color:#c0392b'>-₦"+e.amount.toLocaleString()+"</b></td><td><button class='smallBtn' style='background:#c0392b' onclick='deleteExpense("+idx+")'>Delete</button></td></tr>";
+  });
+  document.getElementById('expList').innerHTML=html;
+  // update cards
+  var todayKey=lagosDayKey(new Date());
+  var todayExp=mine.filter(function(x){return x.dayKey===todayKey}).reduce(function(a,b){return a+b.amount},0);
+  var allExp=mine.reduce(function(a,b){return a+b.amount},0);
+  var el=document.getElementById('tExpToday'); if(el) el.innerText="₦"+todayExp.toLocaleString();
+  var el2=document.getElementById('tExpAll'); if(el2) el2.innerText="Expenses All Time: ₦"+allExp.toLocaleString();
+  // net profit
+  var sales=getSales(); var mySales=currentShop&&!currentShop.isAdmin?sales.filter(function(s){return s.shop===currentShop.id}):sales;
+  var todaySales=mySales.filter(function(s){ var k=s.dayKey||(s.dateISO?lagosDayKey(s.dateISO):""); return k===todayKey; });
+  var todayProfit=todaySales.reduce(function(a,b){return a+(typeof b.profit==="number"?b.profit:calcProfit(b.price,b.cost,b.qty))},0);
+  var allProfit=mySales.reduce(function(a,b){return a+(typeof b.profit==="number"?b.profit:calcProfit(b.price,b.cost,b.qty))},0);
+  var netToday=todayProfit-todayExp; var netAll=allProfit-allExp;
+  var n1=document.getElementById('tNetToday'); if(n1) n1.innerText="₦"+netToday.toLocaleString();
+  var n2=document.getElementById('tNetAll'); if(n2) n2.innerText="Net Profit All Time: ₦"+netAll.toLocaleString();
+}
+function deleteExpense(idx){
+  if(!confirm("Delete this expense?")) return;
+  var exps=getExpenses(); exps.splice(idx,1); saveExpenses(exps); renderExpenses(); renderSales();
+}
+function clearExpenses(){
+  if(!confirm("Clear all expenses for this shop?")) return;
+  var exps=getExpenses();
+  if(currentShop&&!currentShop.isAdmin){ exps=exps.filter(function(x){return x.shop!==currentShop.id}); } else { exps=[]; }
+  saveExpenses(exps); renderExpenses(); renderSales();
+}
 function getPOs(){ try{ return JSON.parse(localStorage.getItem('sp_pos')||'[]'); }catch(e){ return []; } }
 function savePOs(p){ localStorage.setItem('sp_pos',JSON.stringify(p)); }
 function getLocs(){ try{ var l=JSON.parse(localStorage.getItem('sp_locations')||'[]'); if(l.length===0) l=["Main Warehouse","Shelf A","Shelf B","Store Room"]; return l; }catch(e){ return ["Main Warehouse","Shelf A","Shelf B","Store Room"]; } }
@@ -338,7 +410,7 @@ function createPO(){
   if(q<=0||c<=0){ document.getElementById('poMsg').innerText="❌ Type Qty and Cost"; return; }
   var prod=all[parseInt(idx)];
   var pos=getPOs(); var po={id:"PO-"+String(Date.now()).slice(-6),shop:currentShop.id,supplier:sup,product:prod.name,prodId:prod.id,qty:q,cost:c,total:q*c,status:"PENDING",date:lagosDate(new Date()),dateISO:new Date().toISOString()};
-  pos.unshift(po); savePOs(pos); document.getElementById('poMsg').innerText="✅ PO Created: "+po.id+" - "+prod.name+" x "+q+" from "+sup+" - Waiting for delivery"; document.getElementById('poQty').value=""; document.getElementById('poCost').value=""; renderPOs(); updateERPStats();
+  pos.unshift(po); savePOs(pos); document.getElementById('poMsg').innerText="✅ PO Created: "+po.id+" - "+prod.name+" x "+q+" from "+sup; document.getElementById('poQty').value=""; document.getElementById('poCost').value=""; renderPOs(); updateERPStats();
 }
 function renderPOs(){
   var pos=getPOs(); var mine=currentShop&&!currentShop.isAdmin?pos.filter(function(p){return p.shop===currentShop.id}):pos;
@@ -596,7 +668,7 @@ async function doLogin(){
   try{
     var r=await fetch(SUPABASE_URL+"/rest/v1/rpc/check_shop_login",{method:"POST",headers:HEADERS,body:JSON.stringify({p_id:s,p_pass:p})});
     var txt=await r.text();
-    var data=null; try{ data=JSON.parse(txt); }catch(e){ document.getElementById('err').innerText="❌ Supabase return HTML, no be JSON. Check URL / Project paused."; return; }
+    var data=null; try{ data=JSON.parse(txt); }catch(e){ document.getElementById('err').innerText="❌ Supabase return HTML, no be JSON."; return; }
     if(data && data.length){
       var found=data[0];
       if(found.status!=="Active"){ document.getElementById('err').innerText="⛔ This shop dey Pending. Wait for Admin to approve."; return; }
@@ -626,7 +698,7 @@ function showDash(){
     var pending=getAllShops().filter(function(x){return x.status==="Pending"});
     document.getElementById('pendingBox').innerHTML = pending.length ? "<hr><b>⏳ Pending Approvals</b><br>"+pending.map(function(r){return r.name+" ("+r.id+") <button onclick=\"approveShop('"+r.id+"')\" style=\"padding:5px 10px\">Approve</button><br>"}).join('') : "<p>No pending shops</p>";
   }
-  load(); renderSales(); loadSuppliers(); renderPurchases(); loadOrders(); renderInvoices(); renderPOs(); renderLocations(); renderDebtors(); renderCounts(); updateERPStats();
+  load(); renderSales(); loadSuppliers(); renderPurchases(); loadOrders(); renderInvoices(); renderPOs(); renderLocations(); renderDebtors(); renderCounts(); renderExpenses(); updateERPStats();
 }
 function approveShop(id){ var savedShops=JSON.parse(localStorage.getItem('sp_new_shops')||'[]'); var f=null; for(var i=0;i<savedShops.length;i++){ if(savedShops[i].id===id) f=savedShops[i]; } if(f){ f.status="Active"; localStorage.setItem('sp_new_shops',JSON.stringify(savedShops)); alert(id+" Approved!"); showDash(); } }
 function logout(){ sessionStorage.removeItem('sp_shop'); location.reload(); }
@@ -651,7 +723,7 @@ function addProduct(){
   callProducts("add",{name:name,quantity:qty,price:price,sell_price:price,cost_price:cost,reorder_at:reorder,barcode:barcode,category:category,shop_id:currentShop.id})
   .then(function(data){
     var map=getProdLoc(); map[name]=loc; saveProdLoc(map);
-    document.getElementById('addMsg').innerText="✅ Added! "+name+" to "+loc+" | Barcode: "+barcode;
+    document.getElementById('addMsg').innerText="✅ Added! "+name+" to "+loc;
     document.getElementById('newName').value=""; document.getElementById('newQty').value=""; document.getElementById('newPrice').value=""; document.getElementById('newCost').value=""; document.getElementById('newCategory').value=""; document.getElementById('newBarcode').value=""; load(); })
   .catch(function(e){ document.getElementById('addMsg').innerText="❌ "+e.message; });
 }
@@ -760,15 +832,18 @@ function renderSales(){
   document.getElementById('tProfitToday').innerText="₦"+todayProfit.toLocaleString();
   document.getElementById('tProfitAll').innerText="Profit All Time: ₦"+allProfit.toLocaleString();
   var byDay={};
-  mySales.forEach(function(s){ var d=s.day || (s.dateISO ? lagosDay(s.dateISO) : "Unknown"); var k=s.dayKey || (s.dateISO ? lagosDayKey(s.dateISO) : d); if(!byDay[k]) byDay[k]={label:d,count:0,total:0,profit:0}; byDay[k].count++; byDay[k].total+=s.total||0; byDay[k].profit+=(typeof s.profit==="number"?s.profit:calcProfit(s.price,s.cost,s.qty)); });
+  var exps=getExpenses(); var myExps=currentShop&&!currentShop.isAdmin?exps.filter(function(x){return x.shop===currentShop.id}):exps;
+  mySales.forEach(function(s){ var d=s.day || (s.dateISO ? lagosDay(s.dateISO) : "Unknown"); var k=s.dayKey || (s.dateISO ? lagosDayKey(s.dateISO) : d); if(!byDay[k]) byDay[k]={label:d,count:0,total:0,profit:0,exp:0}; byDay[k].count++; byDay[k].total+=s.total||0; byDay[k].profit+=(typeof s.profit==="number"?s.profit:calcProfit(s.price,s.cost,s.qty)); });
+  myExps.forEach(function(e){ var k=e.dayKey||lagosDayKey(e.dateISO); if(!byDay[k]) byDay[k]={label:e.day||lagosDay(e.dateISO),count:0,total:0,profit:0,exp:0}; byDay[k].exp+=e.amount||0; });
   var days=Object.keys(byDay).sort().reverse();
-  if(days.length===0){ document.getElementById('profitList').innerHTML='<tr><td colspan="4">No sales yet</td></tr>'; }
-  else { var ph=""; days.forEach(function(k){ ph+="<tr><td>"+byDay[k].label+"</td><td>"+byDay[k].count+"</td><td>₦"+byDay[k].total.toLocaleString()+"</td><td><b>₦"+byDay[k].profit.toLocaleString()+"</b></td></tr>"; }); document.getElementById('profitList').innerHTML=ph; }
+  if(days.length===0){ document.getElementById('profitList').innerHTML='<tr><td colspan="6">No sales yet</td></tr>'; }
+  else { var ph=""; days.forEach(function(k){ ph+="<tr><td>"+byDay[k].label+"</td><td>"+byDay[k].count+"</td><td>₦"+byDay[k].total.toLocaleString()+"</td><td>₦"+byDay[k].profit.toLocaleString()+"</td><td>₦"+byDay[k].exp.toLocaleString()+"</td><td><b>₦"+(byDay[k].profit-byDay[k].exp).toLocaleString()+"</b></td></tr>"; }); document.getElementById('profitList').innerHTML=ph; }
   if(mySales.length===0){ document.getElementById('salesList').innerHTML=""; document.getElementById('noSales').style.display='block'; return; }
   document.getElementById('noSales').style.display='none';
   var html="";
   for(var i=0;i<mySales.length;i++){ var s=mySales[i]; var disp = s.dateISO ? lagosDate(s.dateISO) : (s.date||"-"); var pr=(typeof s.profit==="number"?s.profit:calcProfit(s.price,s.cost,s.qty)); html+="<tr><td>"+disp+"</td><td>"+(s.customer||"Walk-in Customer")+"</td><td>"+s.name+"</td><td>"+s.qty+"</td><td>₦"+s.price.toLocaleString()+"</td><td>₦"+(s.cost||0).toLocaleString()+"</td><td><b>₦"+s.total.toLocaleString()+"</b></td><td>₦"+pr.toLocaleString()+"</td></tr>"; }
   document.getElementById('salesList').innerHTML=html;
+  renderExpenses();
 }
 function clearSales(){
   if(!confirm("Clear all sales history?")) return;
@@ -778,7 +853,7 @@ function clearSales(){
 }
 function editQty(index){
   editIndex=index; var item=all[index];
-  document.getElementById('editTitle').innerText="Edit "+item.name+" - Selling Price ₦"+(item.price||0).toLocaleString();
+  document.getElementById('editTitle').innerText="Edit "+item.name;
   document.getElementById('editQtyInput').value=item.qty;
   document.getElementById('editPriceInput').value=item.price||0;
   document.getElementById('editCostInput').value=item.cost||0;
