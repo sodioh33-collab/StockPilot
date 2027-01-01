@@ -1,0 +1,275 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#15803d">
+
+<title>Stevecollection | Online Shop</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #f4f8f4;
+    color: #222;
+    line-height: 1.5;
+}
+
+header {
+    background: #15803d;
+    color: white;
+    text-align: center;
+    padding: 32px 15px;
+}
+
+header h1 {
+    font-size: 30px;
+    margin-bottom: 5px;
+}
+
+header p {
+    font-size: 15px;
+    margin-bottom: 18px;
+}
+
+.whatsapp-btn {
+    display: inline-block;
+    background: #25D366;
+    color: white;
+    text-decoration: none;
+    padding: 14px 22px;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.whatsapp-btn:hover,
+.order-btn:hover {
+    background: #128c45;
+}
+
+.container {
+    max-width: 1050px;
+    margin: auto;
+    padding: 25px 15px;
+}
+
+.section-title {
+    text-align: center;
+    color: #166534;
+    font-size: 24px;
+    margin-bottom: 8px;
+}
+
+.subtitle {
+    text-align: center;
+    color: #666;
+    margin-bottom: 25px;
+    font-size: 14px;
+}
+
+.products {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 15px;
+}
+
+.product {
+    background: white;
+    border: 1px solid #e0e9e0;
+    border-radius: 12px;
+    padding: 17px 12px;
+    text-align: center;
+    box-shadow: 0 2px 7px rgba(0,0,0,0.04);
+}
+
+.product h3 {
+    font-size: 15px;
+    color: #222;
+    margin-bottom: 10px;
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.price {
+    color: #15803d;
+    font-size: 19px;
+    font-weight: bold;
+    margin-bottom: 13px;
+}
+
+.order-btn {
+    display: block;
+    background: #15803d;
+    color: white;
+    text-decoration: none;
+    padding: 11px 8px;
+    border-radius: 7px;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+footer {
+    background: #14532d;
+    color: white;
+    text-align: center;
+    padding: 27px 15px;
+    margin-top: 30px;
+}
+
+footer h2 {
+    margin-bottom: 8px;
+}
+
+footer p {
+    margin-bottom: 13px;
+    font-size: 14px;
+}
+
+.note {
+    font-size: 12px;
+    color: #d1e7d5;
+    margin-top: 17px;
+}
+
+@media (max-width: 380px) {
+    .products {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+
+    .product {
+        padding: 14px 8px;
+    }
+
+    .product h3 {
+        font-size: 14px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>🛍️ Stevecollection</h1>
+    <p>📍 Road, Oyigbo</p>
+
+    <a class="whatsapp-btn"
+       href="https://wa.me/2348037660203"
+       target="_blank">
+       Order on WhatsApp
+    </a>
+</header>
+
+<main class="container">
+
+    <h2 class="section-title">Our Products</h2>
+    <p class="subtitle">
+        Select your product and order directly through WhatsApp.
+    </p>
+
+    <div class="products" id="products">
+
+        <!-- Products are displayed automatically -->
+
+    </div>
+
+</main>
+
+<footer>
+    <h2>Stevecollection</h2>
+
+    <p>📍 Location: Road, Oyigbo</p>
+
+    <p>📞 WhatsApp: 08037660203</p>
+
+    <a class="whatsapp-btn"
+       href="https://wa.me/2348037660203"
+       target="_blank">
+       Chat with Us on WhatsApp
+    </a>
+
+    <p class="note">
+        Prices fit change, confirm for WhatsApp.
+    </p>
+
+    <p class="note">
+        © 2027 Stevecollection. All rights reserved.
+    </p>
+</footer>
+
+<script>
+const products = [
+    ["Power oil", 2700],
+    ["Biscuit", 500],
+    ["Golden Morn", 2500],
+    ["Beans", 1800],
+    ["Rice", 60000],
+    ["Bread", 2000],
+    ["Sugar", 1200],
+    ["Oat", 2500],
+    ["Reflective Vest", 3500],
+    ["Safety Gloves", 2500],
+    ["Safety Helmet", 4500],
+    ["Hi-Vis Jacket", 8000],
+    ["Safety Goggles", 2200],
+    ["Wielding Apron", 9500],
+    ["Coverall Suit", 12000],
+    ["Steel Toe Boots", 18500],
+    ["Cut Resistant Sleeves", 4000],
+    ["First Aid Kit", 15000],
+    ["Ear Defender", 3800],
+    ["Maclean", 2000],
+    ["Golden Penny", 1500],
+    ["Custard", 2500],
+    ["Milk", 500]
+];
+
+const container = document.getElementById("products");
+
+products.forEach(([name, price]) => {
+
+    const message = `Hello Stevecollection, I wan order ${name}`;
+
+    const whatsappLink =
+        "https://wa.me/2348037660203?text=" +
+        encodeURIComponent(message);
+
+    const product = document.createElement("div");
+    product.className = "product";
+
+    const title = document.createElement("h3");
+    title.textContent = name;
+
+    const amount = document.createElement("div");
+    amount.className = "price";
+    amount.textContent = "₦" + price.toLocaleString("en-NG");
+
+    const order = document.createElement("a");
+    order.className = "order-btn";
+    order.href = whatsappLink;
+    order.target = "_blank";
+    order.rel = "noopener noreferrer";
+    order.textContent = "Order Now";
+
+    product.appendChild(title);
+    product.appendChild(amount);
+    product.appendChild(order);
+
+    container.appendChild(product);
+
+});
+</script>
+
+</body>
+</html>
