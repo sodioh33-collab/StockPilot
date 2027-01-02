@@ -43,7 +43,7 @@ footer{text-align:center;padding:20px;color:#6b7280;font-size:13px}
 <div id="lockBox" class="card hidden">
 <h2>🔒 You don finish your 5 free for today</h2>
 <p>Pay ₦1,000 for Premium to use am anyhow, no limit.</p>
-<label>Premium CODE (you go get am after you pay)</label>
+<label>Premium CODE</label>
 <input id="premCode" placeholder="Type CODE here">
 <button class="btn" onclick="unlock()">Unlock Premium →</button>
 <a href="https://wa.me/2340000000000?text=I%20want%20PH%20Hustle%20Premium%20N1000" style="display:block;text-align:center;background:#16a34a;color:#fff;padding:14px;border-radius:10px;text-decoration:none;font-weight:800;margin-top:12px">Pay ₦1,000 on WhatsApp →</a>
@@ -55,7 +55,7 @@ footer{text-align:center;padding:20px;color:#6b7280;font-size:13px}
 <label>Your Skill</label><input id="skill" placeholder="e.g hairstylist, I sabi cook, tailor, makeup">
 <label>How much you get? (₦)</label><input id="money" type="number" placeholder="5000">
 <label>Your Area for PH</label>
-<select id="area"><option>Oyigbo</option><option>Mile 1</option><option>Mile 3</option><option>D/Line</option><option>Trans-Amadi</option><option>Oil Mill</option><option>Rumuokoro</option><option>Choba</option><option>Artillery</option><option>Borikiri</option></select>
+<select id="area"><option>All PH</option><option>Oyigbo</option><option>Mile 1</option><option>Mile 3</option><option>D/Line</option><option>Trans-Amadi</option><option>Oil Mill</option><option>Rumuokoro</option><option>Choba</option><option>Artillery</option><option>Borikiri</option></select>
 <button class="btn" onclick="doAction(genIdea)">Generate My Hustle Ideas →</button>
 <div id="ideaOut" class="result hidden"></div>
 <button class="copy hidden" id="copyIdea" onclick="copyText('ideaOut')">📋 Copy</button>
@@ -73,7 +73,7 @@ footer{text-align:center;padding:20px;color:#6b7280;font-size:13px}
 <h2>📱 WhatsApp Status Generator</h2>
 <label>Product name</label><input id="pName" placeholder="e.g Perfume, Blender, Wig">
 <label>Price (₦)</label><input id="pPrice" type="number" placeholder="35000">
-<label>Your Area</label><select id="pArea"><option>Oyigbo</option><option>Mile 1</option><option>Mile 3</option><option>D/Line</option><option>Trans-Amadi</option><option>Oil Mill</option><option>PH</option></select>
+<label>Your Area</label><select id="pArea"><option>All PH</option><option>Oyigbo</option><option>Mile 1</option><option>Mile 3</option><option>D/Line</option><option>Trans-Amadi</option><option>Oil Mill</option><option>PH</option></select>
 <button class="btn" onclick="doAction(genStatus)">Generate 3 Status →</button>
 <div id="statusOut" class="result hidden"></div>
 <button class="copy hidden" id="copyStatus" onclick="copyText('statusOut')">📋 Copy</button>
@@ -134,7 +134,8 @@ function genIdea(){
 let raw=document.getElementById('skill').value||'general hustle';
 let s=raw.toLowerCase();
 let m=Number(document.getElementById('money').value||5000);
-let a=document.getElementById('area').value;
+let areaSel=document.getElementById('area').value;
+let a=areaSel==='All PH'?'PH':areaSel;
 let mStr='₦'+m.toLocaleString();
 let ideas="";
 if(s.includes('hair')||s.includes('braid')||s.includes('stylist')||s.includes('wig')||s.includes('barb')||s.includes('salon')){
@@ -146,11 +147,11 @@ ideas=`1. QUICK AMENDMENTS FOR ${a.toUpperCase()} (₦0 to start)\nUse your ${ra
 } else if(s.includes('makeup')||s.includes('lash')||s.includes('nail')||s.includes('beauty')){
 ideas=`1. MAKEUP / GELE FOR OWAMBE (₦${Math.max(5000,Math.round(m*0.3)).toLocaleString()})\nUse your ${raw} skill. Charge ₦10k-₦25k per face for ${a} owambe. 2 faces on Saturday = ₦50k.\n\n2. SELL SKINCARE + PERFUME (₦${Math.max(10000,Math.round(m*0.5)).toLocaleString()})\nBuy skincare, perfume oil cheap for Mile 1. Sell to your makeup customers. Repeat buyers every 2 weeks.\n\n3. NAIL / LASH HOME SERVICE (₦0 to start)\nDo home service for ${a}. Charge ₦5k-₦8k per client + transport. Post fine photos for Status daily.`;
 } else if(s.includes('phone')||s.includes('repair')||s.includes('laptop')||s.includes('tech')){
-ideas=`1. PHONE REPAIR + ACCESSORIES FOR ${a.toUpperCase()}\nUse your ${raw} skill. Fix screen, charging port. Charge ₦5k-₦15k per repair. Sell charger, earpiece with profit ₦1k-₦3k each.\n\n2. DATA / AIRTIME + POS AGENT (₦15k)\nEverybody for ${a} need data. Start small, add POS later. 50 customers/day = steady cash.\n\n3. PHONE SELLING (UK USED)\nBuy 2 UK used phones with ₦${mStr}, sell with ₦10k-₦20k profit each for ${a}. Post for Status.`;
+ideas=`1. PHONE REPAIR + ACCESSORIES FOR ${a.toUpperCase()}\nUse your ${raw} skill. Fix screen, charging port. Charge ₦5k-₦15k per repair. Sell charger, earpiece with profit ₦1k-₦3k each.\n\n2. DATA / AIRTIME + POS AGENT (₦15k)\nEverybody for ${a} need data. Start small, add POS later. 50 customers/day = steady cash.\n\n3. PHONE SELLING (UK USED)\nBuy 2 UK used phones with ${mStr}, sell with ₦10k-₦20k profit each for ${a}. Post for Status.`;
 } else if(s.includes('drive')||s.includes('rider')||s.includes('delivery')||s.includes('keke')){
 ideas=`1. DELIVERY FOR SHOPS FOR ${a.toUpperCase()} (₦0 to start)\nUse your ${raw} skill. Deliver for 5 shops for ${a}. Charge ₦500-₦1,500 per delivery. 10 deliveries = ₦10k/day.\n\n2. FOOD / MARKET RUNS\nHelp workers for ${a} buy market + deliver. Charge service fee ₦1k-₦2k per run.\n\n3. DATA / AIRTIME AGENT (₦15k)\nAdd data selling while you dey ride. Everybody need data for ${a}.`;
 } else {
-ideas=`1. WHATSAPP HANDLER (₦0 to start)\nHelp 5 shops for ${a} post daily. Charge ₦5k/month each = ₦25k/month. Use your ${raw} skill to make their posts fine.\n\n2. SELL FAST ITEMS WITH ₦${mStr}\nBuy perfume, skincare, phone accessories cheap for Mile 1 / Mile 3. Sell for ${a} with ₦1k-₦5k profit each. Start with 5-10 items.\n\n3. DATA / AIRTIME AGENT (₦15k)\nEverybody for ${a} need data. Start small, add POS later.`;
+ideas=`1. WHATSAPP HANDLER (₦0 to start)\nHelp 5 shops for ${a} post daily. Charge ₦5k/month each = ₦25k/month. Use your ${raw} skill to make their posts fine.\n\n2. SELL FAST ITEMS WITH ${mStr}\nBuy perfume, skincare, phone accessories cheap for Mile 1 / Mile 3. Sell for ${a} with ₦1k-₦5k profit each. Start with 5-10 items.\n\n3. DATA / AIRTIME AGENT (₦15k)\nEverybody for ${a} need data. Start small, add POS later.`;
 }
 let el=document.getElementById('ideaOut');el.innerText=`🔥 3 HUSTLES FOR YOU for ${a} with ${mStr} — Skill: ${raw}\n\n${ideas}`;el.classList.remove('hidden');document.getElementById('copyIdea').classList.remove('hidden');
 }
@@ -169,7 +170,7 @@ let rev=packs*price;let cost=Math.round(rev*0.55);let profit=rev-cost;
 let el=document.getElementById('cookOut');el.innerText=`🍚 COOK & SELL PLAN: ${f}\n\nYou sell ${packs} packs x ₦${price.toLocaleString()} = ₦${rev.toLocaleString()} per day\nYour cost: ~₦${cost.toLocaleString()}\nYOUR PROFIT PER DAY: ₦${profit.toLocaleString()}\nPer month (26 days): ₦${(profit*26).toLocaleString()}`;el.classList.remove('hidden');
 }
 const MARKETS=[
-{name:"🌸 Perfume",best:"Mile 1, Mile 3, Oil Mill",tip:"Buy cheap for: Mile 1, Mile 3, Oil Mill. Start with oil perfume 3ml - ₦1,500 to ₦3,000. Sell am for WhatsApp / Status to customers for Oyigbo, Mile 1, D/Line."},
+{name:"🌸 Perfume",best:"Mile 1, Mile 3, Oil Mill",tip:"Buy cheap for: Mile 1, Mile 3, Oil Mill. Start with oil perfume 3ml - ₦1,500 to ₦3,000. Sell am for WhatsApp / Status to customers for PH."},
 {name:"💇‍♀️ Hair / Wig",best:"Mile 1 Market, D/Line",tip:"Buy cheap for: Mile 1 Market, D/Line. Bone straight & braided wigs dey move fast. Sell am for WhatsApp, post video."},
 {name:"👟 Sneakers / Slides",best:"Mile 3, Oil Mill, Rumuokoro",tip:"Buy cheap for: Mile 3, Oil Mill. Slides ₦8k-₦15k dey sell fast. Sell am to students & workers for your area."},
 {name:"🧴 Skincare / Cream",best:"Mile 1, Oil Mill",tip:"Buy cheap for: Mile 1, Oil Mill. Sell combo pack to girls for PH for WhatsApp."},
