@@ -62,6 +62,7 @@ footer p{margin-bottom:13px;font-size:14px}
 <button class="cat-btn active" data-cat="All">All</button>
 <button class="cat-btn" data-cat="Groceries">🛒 Groceries</button>
 <button class="cat-btn" data-cat="Safety">🦺 Safety Equipment</button>
+<button class="cat-btn" data-cat="Kitchen">🍳 Kitchen</button>
 </div>
 <div class="products" id="products"><p style="text-align:center;grid-column:1/-1">Loading products... ⏳</p></div>
 </main>
@@ -92,9 +93,9 @@ let currentCat = "All";
 let cart = {};
 const container = document.getElementById("products");
 const searchInput = document.getElementById("search");
-
 function getEmoji(name){
   const n=name.toLowerCase();
+  if(n.includes("blender")) return "🥤";
   if(n.includes("rice")) return "🍚";
   if(n.includes("helmet")) return "⛑️";
   if(n.includes("glove")) return "🧤";
@@ -116,18 +117,19 @@ function getEmoji(name){
   if(n.includes("sleeve")) return "💪";
   if(n.includes("ear")) return "🎧";
   if(n.includes("custard")) return "🍮";
+  if(n.includes("kettle")||n.includes("pot")) return "🍲";
   return "🛍️";
 }
 function mapCat(c){
   if(!c) return "Groceries";
   const lc=c.toLowerCase();
   if(lc.includes("ppe")||lc.includes("safety")) return "Safety";
+  if(lc.includes("kitchen")||lc.includes("food processor")||lc.includes("appliance")) return "Kitchen";
   return "Groceries";
 }
 async function loadProducts(){
   try{
-    // ONLY name, price, category - cost price, reorder, qty NEVER fetched
-    const res = await fetch(SUPABASE_URL + "/rest/v1/products?select=name,price,category&order=name.asc", {
+    const res = await fetch(SUPABASE_URL + "/rest/v1/shop_products?select=name,price,category&order=name.asc", {
       headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY }
     });
     const data = await res.json();
@@ -136,7 +138,7 @@ async function loadProducts(){
     }
   }catch(e){ console.log(e); }
   if(products.length===0){
-    container.innerHTML = `<div class="no-result">No product found. Check Admin or RLS policy.<br>Chat us on WhatsApp.</div>`;
+    container.innerHTML = `<div class="no-result">No product found. Check Admin.</div>`;
     return;
   }
   render();
