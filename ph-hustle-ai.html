@@ -10,14 +10,13 @@
 body{margin:0;background:#fff7ed;color:#1f2937}
 header{background:#ea580c;color:#fff;padding:22px 16px;text-align:center}
 header h1{margin:0;font-size:26px}
-header p{margin:6px 0 0;opacity:.95}
 .badge{display:inline-block;background:#fff;color:#ea580c;padding:5px 10px;border-radius:20px;font-weight:700;font-size:12px;margin-top:10px}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:12px;background:#fff;position:sticky;top:0}
 .tabs button{white-space:nowrap;border:1px solid #fed7aa;background:#fff7ed;padding:10px 14px;border-radius:20px;font-weight:700;cursor:pointer}
 .tabs button.active{background:#ea580c;color:#fff}
 .card{background:#fff;margin:12px;padding:16px;border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
 label{font-weight:700;font-size:13px;display:block;margin-top:10px}
-input,select,textarea{width:100%;padding:12px;margin-top:6px;border:1px solid #e5e7eb;border-radius:10px;font-size:15px}
+input,select{width:100%;padding:12px;margin-top:6px;border:1px solid #e5e7eb;border-radius:10px;font-size:15px}
 .btn{width:100%;background:#ea580c;color:#fff;border:0;padding:14px;border-radius:10px;font-weight:800;font-size:16px;margin-top:14px;cursor:pointer}
 .btn2{background:#16a34a}
 .result{white-space:pre-line;background:#fffbeb;border:1px dashed #f59e0b;padding:14px;border-radius:10px;margin-top:14px;line-height:1.6}
@@ -26,7 +25,7 @@ footer{text-align:center;padding:20px;color:#6b7280;font-size:13px}
 .hidden{display:none}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .mitem{border:1px solid #fed7aa;border-radius:12px;padding:12px;background:#fffbeb;cursor:pointer}
-.mitem b{font-size:15px}
+.lock{background:#fef2f2;border:1px solid #fecaca;padding:14px;border-radius:10px;margin-top:12px;text-align:center}
 </style>
 </head>
 <body>
@@ -34,6 +33,7 @@ footer{text-align:center;padding:20px;color:#6b7280;font-size:13px}
 <h1>🔥 Port Harcourt Hustle AI</h1>
 <p>Your PH Partner to Make Money — Business Ideas, Profit, Captions & Cooking</p>
 <div class="badge">FREE • NO SIGN UP • FOR PH HUSTLERS</div>
+<div id="useCount" style="margin-top:8px;font-size:13px"></div>
 </header>
 
 <div class="tabs">
@@ -44,117 +44,138 @@ footer{text-align:center;padding:20px;color:#6b7280;font-size:13px}
 <button onclick="show('market',this)">🛒 PH Market</button>
 </div>
 
-<!-- IDEA -->
+<div id="lockBox" class="card hidden">
+<h2>🔒 You don finish your 5 free for today</h2>
+<p>Pay ₦1,000 for Premium to use am anyhow, no limit.</p>
+<label>Premium CODE (you go get am after you pay)</label>
+<input id="premCode" placeholder="Type CODE here e.g PH1000">
+<button class="btn" onclick="unlock()">Unlock Premium →</button>
+<a href="https://wa.me/2340000000000?text=I%20want%20PH%20Hustle%20Premium%20N1000" style="display:block;text-align:center;background:#16a34a;color:#fff;padding:14px;border-radius:10px;text-decoration:none;font-weight:800;margin-top:12px">Pay ₦1,000 on WhatsApp →</a>
+<p style="text-align:center;font-size:13px">Come back tomorrow for 5 new free uses.</p>
+</div>
+
 <div id="idea" class="card">
 <h2>💡 Business Idea Generator</h2>
 <p>Type your skill, money and location. AI go give you 3 real ideas.</p>
-<label>Your Skill</label><input id="skill" placeholder="e.g I sabi cook, I sabi braid hair">
+<label>Your Skill</label><input id="skill" placeholder="e.g I sabi cook">
 <label>How much you get? (₦)</label><input id="money" type="number" placeholder="5000">
 <label>Your Area for PH</label>
 <select id="area"><option>Oyigbo</option><option>Mile 1</option><option>Mile 3</option><option>D/Line</option><option>Trans-Amadi</option><option>Oil Mill</option><option>Rumuokoro</option><option>Choba</option><option>Artillery</option><option>Borikiri</option></select>
-<button class="btn" onclick="genIdea()">Generate My Hustle Ideas →</button>
+<button class="btn" onclick="doAction(genIdea)">Generate My Hustle Ideas →</button>
 <div id="ideaOut" class="result hidden"></div>
 <button class="copy hidden" id="copyIdea" onclick="copyText('ideaOut')">📋 Copy</button>
 </div>
 
-<!-- PROFIT -->
 <div id="profit" class="card hidden">
 <h2>💰 Profit Calculator</h2>
 <label>You buy am how much? (₦)</label><input id="buy" type="number" placeholder="200">
-<label>Extra cost? Transport etc (₦)</label><input id="extra" type="number" value="0">
+<label>Extra cost? (₦)</label><input id="extra" type="number" value="0">
 <label>You go sell am how much? (₦)</label><input id="sell" type="number" placeholder="500">
 <label>How much you want make? (₦)</label><input id="target" type="number" value="50000">
-<button class="btn" onclick="calcProfit()">Calculate Profit →</button>
+<button class="btn" onclick="doAction(calcProfit)">Calculate Profit →</button>
 <div id="profitOut" class="result hidden"></div>
 </div>
 
-<!-- STATUS -->
 <div id="status" class="card hidden">
 <h2>📱 WhatsApp Status Generator</h2>
 <label>Product name</label><input id="pName" placeholder="e.g Perfume, Blender, Wig">
 <label>Price (₦)</label><input id="pPrice" type="number" placeholder="35000">
 <label>Your Area</label><select id="pArea"><option>Oyigbo</option><option>Mile 1</option><option>Mile 3</option><option>D/Line</option><option>Trans-Amadi</option><option>Oil Mill</option><option>PH</option></select>
-<button class="btn" onclick="genStatus()">Generate 3 Status →</button>
+<button class="btn" onclick="doAction(genStatus)">Generate 3 Status →</button>
 <div id="statusOut" class="result hidden"></div>
 <button class="copy hidden" id="copyStatus" onclick="copyText('statusOut')">📋 Copy</button>
 </div>
 
-<!-- COOK -->
 <div id="cook" class="card hidden">
 <h2>🍚 Cook & Sell</h2>
 <label>What you sabi cook?</label>
 <select id="food"><option>Puff Puff</option><option>Jollof Rice Pack</option><option>Zobo</option><option>Meat Pie</option><option>Small Chops</option><option>Ofada / White Rice</option></select>
-<label>How many packs you go sell per day?</label><input id="packs" type="number" value="30">
+<label>How many packs per day?</label><input id="packs" type="number" value="30">
 <label>Price per pack (₦)</label><input id="packPrice" type="number" value="1000">
-<button class="btn" onclick="genCook()">Calculate Cook Money →</button>
+<button class="btn" onclick="doAction(genCook)">Calculate Cook Money →</button>
 <div id="cookOut" class="result hidden"></div>
 </div>
 
-<!-- MARKET - UPDATED NO PPE, WITH PERFUME + FAST SELLERS -->
 <div id="market" class="card hidden">
 <h2>🛒 PH Market Guide</h2>
-<p>Tap any item wey you want sell. We show you best market for PH + how to check price.</p>
+<p>Tap any item. We show you where to <b>buy cheap</b> for PH + how to sell am.</p>
 <div class="grid" id="marketGrid"></div>
 <div id="marketOut" class="result hidden"></div>
 </div>
 
 <div class="card" style="text-align:center">
-<p>Free 5 uses per day. Built by Steve — Port Harcourt.</p>
-<a href="https://wa.me/2340000000000" style="display:inline-block;background:#16a34a;color:#fff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:800">Chat on WhatsApp for Premium ₦1,000/month</a>
+<p id="premStatus">Free 5 uses per day. Built by Steve — Port Harcourt.</p>
+<a href="https://wa.me/2340000000000?text=I%20want%20PH%20Hustle%20Premium%20N1000" style="display:inline-block;background:#16a34a;color:#fff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:800">Chat on WhatsApp for Premium ₦1,000/month</a>
 </div>
-
 <footer>Port Harcourt Hustle AI<br>Built for hustlers in Oyigbo, Mile 1, D/Line & all PH.<br>© 2027 Port Harcourt Hustle AI.</footer>
 
 <script>
-function show(id,btn){
-document.querySelectorAll('.card').forEach(c=>c.classList.add('hidden'));
-document.getElementById(id).classList.remove('hidden');
-document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
-btn.classList.add('active');
-window.scrollTo(0,0);
+const PREMIUM_CODE="PH1000";
+let today=new Date().toDateString();
+let saved=JSON.parse(localStorage.getItem('phCount')||'{}');
+if(saved.date!==today){saved={date:today,count:0};}
+let isPremium=localStorage.getItem('phPremium')==='yes';
+function updateCount(){
+document.getElementById('useCount').innerText=isPremium?'✅ PREMIUM — Unlimited uses':`Free uses left today: ${Math.max(0,5-saved.count)} / 5`;
+document.getElementById('premStatus').innerText=isPremium?'✅ You be PREMIUM — Unlimited uses':'Free 5 uses per day. Built by Steve — Port Harcourt.';
 }
-function copyText(id){let t=document.getElementById(id).innerText;navigator.clipboard.writeText(t);alert('Copied! Paste for WhatsApp');}
+updateCount();
+function checkLock(){
+if(isPremium) return false;
+if(saved.count>=5){
+document.querySelectorAll('.card').forEach(c=>c.classList.add('hidden'));
+document.getElementById('lockBox').classList.remove('hidden');
+return true;
+} return false;
+}
+function doAction(fn){
+if(checkLock()) return;
+saved.count++; localStorage.setItem('phCount',JSON.stringify(saved)); updateCount(); fn();
+if(saved.count>=5){ setTimeout(()=>{alert('You don use your 5 free for today. Pay ₦1,000 for Premium to continue.');},500); }
+}
+function unlock(){
+let v=document.getElementById('premCode').value.trim().toUpperCase();
+if(v===PREMIUM_CODE){localStorage.setItem('phPremium','yes');isPremium=true;alert('Welcome Premium! Unlimited uses don open.');location.reload();}
+else alert('Wrong CODE. Pay ₦1,000 for WhatsApp, Steve go give you correct CODE.');
+}
+function show(id,btn){
+if(checkLock() && id!=='idea') return;
+document.querySelectorAll('.card').forEach(c=>{if(c.id!=='lockBox') c.classList.add('hidden');});
+document.getElementById(id).classList.remove('hidden');
+document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active')); btn.classList.add('active');
+}
+function copyText(id){navigator.clipboard.writeText(document.getElementById(id).innerText);alert('Copied! Paste for WhatsApp');}
 function genIdea(){
 let s=document.getElementById('skill').value||'general hustle';
 let m=Number(document.getElementById('money').value||5000);
 let a=document.getElementById('area').value;
-let out=`🔥 3 HUSTLES FOR YOU for ${a} with ₦${m.toLocaleString()} — Skill: ${s}\n\n1. WHATSAPP HANDLER (₦0 to start)\nHelp 5 shops for ${a} post daily. Charge ₦5k/month each = ₦25k/month.\n\n2. FOOD PACK / SNACKS (₦10k)\nUse your ${s} skill. Cook small chops, puff puff, zobo. Sell 30 packs x ₦1,000 = ₦30k per day.\n\n3. DATA / AIRTIME AGENT (₦15k)\nEverybody for ${a} need data. Start small, add POS later.`;
-let el=document.getElementById('ideaOut');el.innerText=out;el.classList.remove('hidden');document.getElementById('copyIdea').classList.remove('hidden');
+let el=document.getElementById('ideaOut');el.innerText=`🔥 3 HUSTLES FOR YOU for ${a} with ₦${m.toLocaleString()} — Skill: ${s}\n\n1. WHATSAPP HANDLER (₦0 to start)\nHelp 5 shops for ${a} post daily. Charge ₦5k/month each = ₦25k/month.\n\n2. FOOD PACK / SNACKS (₦10k)\nUse your ${s} skill. Cook small chops, puff puff, zobo. Sell 30 packs x ₦1,000 = ₦30k per day.\n\n3. DATA / AIRTIME AGENT (₦15k)\nEverybody for ${a} need data. Start small, add POS later.`;el.classList.remove('hidden');document.getElementById('copyIdea').classList.remove('hidden');
 }
 function calcProfit(){
-let b=Number(document.getElementById('buy').value||0);
-let e=Number(document.getElementById('extra').value||0);
-let s=Number(document.getElementById('sell').value||0);
-let t=Number(document.getElementById('target').value||50000);
-let cost=b+e;let profit=s-cost;let margin=s>0?Math.round(profit/s*100):0;
-let need=profit>0?Math.ceil(t/profit):0;
-let out=`✅ ${profit>0?'YOU DEY MAKE PROFIT!':'YOU DEY LOSE!'}\n\nYou buy: ₦${b.toLocaleString()}\nExtra: ₦${e.toLocaleString()}\nTotal Cost: ₦${cost.toLocaleString()}\nYou sell: ₦${s.toLocaleString()}\n\nYOUR PROFIT: ₦${profit.toLocaleString()}\nMargin: ${margin}%\n\nTo make ₦${t.toLocaleString()}, sell am ${need} times.`;
-let el=document.getElementById('profitOut');el.innerText=out;el.classList.remove('hidden');
+let b=Number(document.getElementById('buy').value||0);let e=Number(document.getElementById('extra').value||0);let s=Number(document.getElementById('sell').value||0);let t=Number(document.getElementById('target').value||50000);
+let cost=b+e;let profit=s-cost;let margin=s>0?Math.round(profit/s*100):0;let need=profit>0?Math.ceil(t/profit):0;
+let el=document.getElementById('profitOut');el.innerText=`✅ ${profit>0?'YOU DEY MAKE PROFIT!':'YOU DEY LOSE!'}\n\nYou buy: ₦${b.toLocaleString()}\nExtra: ₦${e.toLocaleString()}\nTotal Cost: ₦${cost.toLocaleString()}\nYou sell: ₦${s.toLocaleString()}\n\nYOUR PROFIT: ₦${profit.toLocaleString()}\nMargin: ${margin}%\n\nTo make ₦${t.toLocaleString()}, sell am ${need} times.`;el.classList.remove('hidden');
 }
 function genStatus(){
-let n=document.getElementById('pName').value||'Product';
-let p=document.getElementById('pPrice').value||'0';
-let a=document.getElementById('pArea').value;
-let out=`🔥 3 WHATSAPP STATUS FOR ${n.toUpperCase()} — COPY & POST!\n\n1. URGENT:\n"${n} don land for PH! 🔥 Only ₦${Number(p).toLocaleString()}. Stock dey finish fast. DM me now. Delivery for ${a}, Mile 1, D/Line."\n\n2. TRUST:\n"My customers for PH don confirm am — this ${n} na original, no fake. ₦${Number(p).toLocaleString()} only. Pay on delivery for ${a}."\n\n3. STORY:\n"Yesterday one mama for Trans-Amadi buy this ${n} for ₦${Number(p).toLocaleString()}, today she don call me say e sweet her. Who be next?"\n\n#PortHarcourt #PHHustle #${a}`;
-let el=document.getElementById('statusOut');el.innerText=out;el.classList.remove('hidden');document.getElementById('copyStatus').classList.remove('hidden');
+let n=document.getElementById('pName').value||'Product';let p=document.getElementById('pPrice').value||'0';let a=document.getElementById('pArea').value;
+let el=document.getElementById('statusOut');el.innerText=`🔥 3 WHATSAPP STATUS FOR ${n.toUpperCase()} — COPY & POST!\n\n1. URGENT:\n"${n} don land for PH! 🔥 Only ₦${Number(p).toLocaleString()}. Stock dey finish fast. DM me now. Delivery for ${a}, Mile 1, D/Line."\n\n2. TRUST:\n"My customers for PH don confirm am — this ${n} na original, no fake. ₦${Number(p).toLocaleString()} only. Pay on delivery for ${a}."\n\n3. STORY:\n"Yesterday one mama for Trans-Amadi buy this ${n} for ₦${Number(p).toLocaleString()}, today she don call me say e sweet her. Who be next?"\n\n#PortHarcourt #PHHustle #${a}`;el.classList.remove('hidden');document.getElementById('copyStatus').classList.remove('hidden');
 }
 function genCook(){
 let f=document.getElementById('food').value;let packs=Number(document.getElementById('packs').value||30);let price=Number(document.getElementById('packPrice').value||1000);
 let rev=packs*price;let cost=Math.round(rev*0.55);let profit=rev-cost;
-let out=`🍚 COOK & SELL PLAN: ${f}\n\nYou sell ${packs} packs x ₦${price.toLocaleString()} = ₦${rev.toLocaleString()} per day\nYour cost (ingredients + gas): ~₦${cost.toLocaleString()}\nYOUR PROFIT PER DAY: ₦${profit.toLocaleString()}\nPer month (26 days): ₦${(profit*26).toLocaleString()}\n\nTip: Post for Status by 7am + 12pm. Sell for ${f} near school / market.`;
-let el=document.getElementById('cookOut');el.innerText=out;el.classList.remove('hidden');
+let el=document.getElementById('cookOut');el.innerText=`🍚 COOK & SELL PLAN: ${f}\n\nYou sell ${packs} packs x ₦${price.toLocaleString()} = ₦${rev.toLocaleString()} per day\nYour cost: ~₦${cost.toLocaleString()}\nYOUR PROFIT PER DAY: ₦${profit.toLocaleString()}\nPer month (26 days): ₦${(profit*26).toLocaleString()}`;el.classList.remove('hidden');
 }
 const MARKETS=[
-{name:"🌸 Perfume",best:"Mile 1, Mile 3, Oil Mill",tip:"Start with oil perfume 3ml - ₦1,500 to ₦3,000. E dey sell fast for students & workers. Check 3 shops before you buy. Buy 12 bottles, get wholesale price."},
-{name:"💇‍♀️ Hair / Wig",best:"Mile 1 Market, D/Line",tip:"Bone straight & braided wigs dey move fast. Start with 2 wigs. Post video for Status. Allow pay small small."},
-{name:"👟 Sneakers / Slides",best:"Mile 3, Oil Mill, Rumuokoro",tip:"Slides & sneakers for ₦8k-₦15k dey sell fast. Check size 40-45 well. No buy fake wey sole go comot."},
-{name:"🧴 Skincare / Cream",best:"Mile 1, Oil Mill",tip:"Vitamin C serum, body lotion, face cream. Girls for PH dey buy every 2 weeks. Sell combo pack."},
-{name:"📱 Phone Accessories",best:"Mile 3, Garrison, Rumuokoro",tip:"Charger, earpiece, power bank, phone case. Buy from wholesale for Mile 3. Profit ₦1k-₦3k per item."},
-{name:"👕 Okrika / Thrift",best:"Oil Mill, Mile 1, Creek Road",tip:"Okrika bale: first grade na best. Go Wednesday / Saturday morning. Wash + iron before you sell for double price."},
-{name:"🌀 Blender",best:"Mile 1, Mile 3, Oil Mill",tip:"Check motor well, make e no dey smell. Original blender dey last. Offer 1 week test for customer."},
-{name:"🍚 Rice Bag",best:"Mile 1, Mile 3, Oil Mill",tip:"Check 3 shops before you buy. Price dey change every week. Buy for Oil Mill if you want wholesale."},
-{name:"💧 Hair Oil / Edge Control",best:"Mile 1, D/Line",tip:"Small bottle, big profit. Salons for PH dey buy every week. Sell to 5 salons, you don make money."},
-{name:"⌚ Wristwatch / Jewelry",best:"Mile 3, D/Line, Garrison",tip:"Fashion watch ₦5k-₦12k dey sell fast for guys. Post fine photo for Status. No buy watch wey battery don die."}
+{name:"🌸 Perfume",best:"Mile 1, Mile 3, Oil Mill",tip:"Buy cheap for: Mile 1, Mile 3, Oil Mill. Start with oil perfume 3ml - ₦1,500 to ₦3,000. Sell am for WhatsApp / Status to customers for Oyigbo, Mile 1, D/Line."},
+{name:"💇‍♀️ Hair / Wig",best:"Mile 1 Market, D/Line",tip:"Buy cheap for: Mile 1 Market, D/Line. Bone straight & braided wigs dey move fast. Sell am for WhatsApp, post video."},
+{name:"👟 Sneakers / Slides",best:"Mile 3, Oil Mill, Rumuokoro",tip:"Buy cheap for: Mile 3, Oil Mill. Slides ₦8k-₦15k dey sell fast. Sell am to students & workers for your area."},
+{name:"🧴 Skincare / Cream",best:"Mile 1, Oil Mill",tip:"Buy cheap for: Mile 1, Oil Mill. Sell combo pack to girls for PH for WhatsApp."},
+{name:"📱 Phone Accessories",best:"Mile 3, Garrison, Rumuokoro",tip:"Buy cheap for: Mile 3. Charger, earpiece, power bank. Profit ₦1k-₦3k per item."},
+{name:"👕 Okrika / Thrift",best:"Oil Mill, Mile 1, Creek Road",tip:"Buy cheap for: Oil Mill, Mile 1. Go Wednesday / Saturday morning. Wash + iron, sell for double."},
+{name:"🌀 Blender",best:"Mile 1, Mile 3, Oil Mill",tip:"Buy cheap for: Mile 1, Mile 3. Check motor well. Sell am with 1 week test."},
+{name:"🍚 Rice Bag",best:"Mile 1, Mile 3, Oil Mill",tip:"Buy cheap for: Mile 1, Mile 3, Oil Mill. Check 3 shops before you buy. Price dey change every week."},
+{name:"💧 Hair Oil / Edge Control",best:"Mile 1, D/Line",tip:"Buy cheap for: Mile 1, D/Line. Sell to 5 salons for PH, you don make money."},
+{name:"⌚ Wristwatch / Jewelry",best:"Mile 3, D/Line, Garrison",tip:"Buy cheap for: Mile 3, D/Line. Fashion watch ₦5k-₦12k dey sell fast for guys."}
 ];
 let grid=document.getElementById('marketGrid');
 MARKETS.forEach(m=>{
