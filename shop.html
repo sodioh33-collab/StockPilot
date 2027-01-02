@@ -9,14 +9,13 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Arial,Helvetica,sans-serif;background:#f4f8f4;color:#222;line-height:1.5}
-header{background:#15803d;color:white;text-align:center;padding:28px 15px;position:relative}
+header{background:#15803d;color:white;text-align:center;padding:28px 15px}
 header h1{font-size:30px;margin-bottom:5px}
 header p{font-size:15px;margin-bottom:18px}
 .whatsapp-btn{display:inline-block;background:#25D366;color:white;text-decoration:none;padding:14px 22px;border-radius:8px;font-size:16px;font-weight:bold}
 .container{max-width:1050px;margin:auto;padding:20px 15px 80px}
 .section-title{text-align:center;color:#166534;font-size:24px;margin-bottom:8px}
 .subtitle{text-align:center;color:#666;margin-bottom:18px;font-size:14px}
-/* Search + Categories */
 .search-box{width:100%;padding:13px 15px;border:2px solid #cfe6d3;border-radius:10px;font-size:16px;outline:none;margin-bottom:14px;background:white}
 .search-box:focus{border-color:#15803d}
 .cats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:22px}
@@ -29,18 +28,14 @@ header p{font-size:15px;margin-bottom:18px}
 .price{color:#15803d;font-size:19px;font-weight:bold;margin:8px 0 12px}
 .order-btn{display:block;background:#15803d;color:white;text-decoration:none;padding:11px 8px;border-radius:7px;font-weight:bold;font-size:14px;margin-bottom:7px;cursor:pointer;border:none;width:100%}
 .add-btn{background:#fff;border:2px solid #15803d;color:#15803d}
-.add-btn:hover{background:#e8f5ec}
 .no-result{text-align:center;grid-column:1/-1;color:#666;padding:30px}
 footer{background:#14532d;color:white;text-align:center;padding:27px 15px;margin-top:30px}
 footer p{margin-bottom:13px;font-size:14px}
 .note{font-size:12px;color:#d1e7d5;margin-top:17px}
-/* Cart Button */
 .cart-bar{position:fixed;bottom:85px;left:0;right:0;display:flex;justify-content:center;z-index:99;pointer-events:none}
 .cart-bar button{pointer-events:auto;background:#111;color:white;padding:14px 22px;border-radius:30px;border:none;font-weight:bold;font-size:15px;box-shadow:0 5px 15px rgba(0,0,0,.25);cursor:pointer;display:none}
 .cart-bar button.show{display:block}
-/* Floating WhatsApp */
 .float-wa{position:fixed;bottom:18px;right:16px;background:#25D366;color:white;width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;text-decoration:none;box-shadow:0 5px 15px rgba(0,0,0,.3);z-index:100}
-/* Cart Modal */
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:200}
 .modal.open{display:flex}
 .modal-box{background:white;width:100%;max-width:500px;border-radius:18px 18px 0 0;padding:20px;max-height:85vh;overflow:auto}
@@ -54,32 +49,24 @@ footer p{margin-bottom:13px;font-size:14px}
 </style>
 </head>
 <body>
-
 <header>
 <h1>🛍️ Stevecollection</h1>
 <p>📍 No 8 Atusiaka lane, Oyigbo</p>
 <a class="whatsapp-btn" href="https://wa.me/2348037660203" target="_blank">Order on WhatsApp</a>
 </header>
-
 <main class="container">
 <h2 class="section-title">Our Products</h2>
 <p class="subtitle">Search, select category, add to cart and order at once on WhatsApp.</p>
-
 <input type="text" id="search" class="search-box" placeholder="🔍 Search product... e.g. rice, helmet, milk">
-
 <div class="cats">
 <button class="cat-btn active" data-cat="All">All</button>
 <button class="cat-btn" data-cat="Groceries">🛒 Groceries</button>
 <button class="cat-btn" data-cat="Safety">🦺 Safety Equipment</button>
 </div>
-
-<div class="products" id="products"></div>
+<div class="products" id="products"><p style="text-align:center;grid-column:1/-1">Loading products... ⏳</p></div>
 </main>
-
 <div class="cart-bar"><button id="viewCartBtn">🛒 View Cart (<span id="cartCount">0</span>) • ₦<span id="cartTotalBtn">0</span></button></div>
-
 <a class="float-wa" href="https://wa.me/2348037660203?text=Hello%20Stevecollection%2C%20I%20get%20question" target="_blank">💬</a>
-
 <div class="modal" id="cartModal">
 <div class="modal-box">
 <h2>🛒 Your Cart</h2>
@@ -89,7 +76,6 @@ footer p{margin-bottom:13px;font-size:14px}
 <button class="close-btn" onclick="closeCart()">Close</button>
 </div>
 </div>
-
 <footer>
 <h2>Stevecollection</h2>
 <p>📍 Location: No 8 Atusiaka lane, Oyigbo</p>
@@ -98,39 +84,63 @@ footer p{margin-bottom:13px;font-size:14px}
 <p class="note">Prices fit change, confirm for WhatsApp.</p>
 <p class="note">© 2027 Stevecollection. All rights reserved.</p>
 </footer>
-
 <script>
-const products = [
-["Power oil",2700,"Groceries","🛢️"],
-["Biscuit",500,"Groceries","🍪"],
-["Golden Morn",2500,"Groceries","🥣"],
-["Beans",1800,"Groceries","🫘"],
-["Rice",60000,"Groceries","🍚"],
-["Bread",2000,"Groceries","🍞"],
-["Sugar",1200,"Groceries","🍬"],
-["Oat",2500,"Groceries","🥣"],
-["Maclean",2000,"Groceries","🪥"],
-["Golden Penny",1500,"Groceries","🍝"],
-["Custard",2500,"Groceries","🍮"],
-["Milk",500,"Groceries","🥛"],
-["Reflective Vest",3500,"Safety","🦺"],
-["Safety Gloves",2500,"Safety","🧤"],
-["Safety Helmet",4500,"Safety","⛑️"],
-["Hi-Vis Jacket",8000,"Safety","🧥"],
-["Safety Goggles",2200,"Safety","🥽"],
-["Welding Apron",9500,"Safety","🥼"],
-["Coverall Suit",12000,"Safety","👷"],
-["Steel Toe Boots",18500,"Safety","🥾"],
-["Cut Resistant Sleeves",4000,"Safety","💪"],
-["First Aid Kit",15000,"Safety","🧰"],
-["Ear Defender",3800,"Safety","🎧"]
-];
-
+const SUPABASE_URL = "https://mlhtxpdsymzcmfkrvkug.supabase.co";
+const SUPABASE_KEY = "sb_publishable_2NKY-TR7t2HjB23j7Y8GhQ_VuPorck6";
+let products = [];
 let currentCat = "All";
-let cart = {}; // name -> qty
+let cart = {};
 const container = document.getElementById("products");
 const searchInput = document.getElementById("search");
 
+function getEmoji(name){
+  const n=name.toLowerCase();
+  if(n.includes("rice")) return "🍚";
+  if(n.includes("helmet")) return "⛑️";
+  if(n.includes("glove")) return "🧤";
+  if(n.includes("vest")) return "🦺";
+  if(n.includes("boot")) return "🥾";
+  if(n.includes("goggle")) return "🥽";
+  if(n.includes("jacket")) return "🧥";
+  if(n.includes("milk")) return "🥛";
+  if(n.includes("bread")) return "🍞";
+  if(n.includes("oil")) return "🛢️";
+  if(n.includes("sugar")) return "🍬";
+  if(n.includes("biscuit")) return "🍪";
+  if(n.includes("bean")) return "🫘";
+  if(n.includes("oat")||n.includes("golden")) return "🥣";
+  if(n.includes("maclean")) return "🪥";
+  if(n.includes("first aid")) return "🧰";
+  if(n.includes("coverall")) return "👷";
+  if(n.includes("apron")) return "🥼";
+  if(n.includes("sleeve")) return "💪";
+  if(n.includes("ear")) return "🎧";
+  if(n.includes("custard")) return "🍮";
+  return "🛍️";
+}
+function mapCat(c){
+  if(!c) return "Groceries";
+  const lc=c.toLowerCase();
+  if(lc.includes("ppe")||lc.includes("safety")) return "Safety";
+  return "Groceries";
+}
+async function loadProducts(){
+  try{
+    // ONLY name, price, category - cost price, reorder, qty NEVER fetched
+    const res = await fetch(SUPABASE_URL + "/rest/v1/products?select=name,price,category&order=name.asc", {
+      headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY }
+    });
+    const data = await res.json();
+    if(Array.isArray(data)){
+      products = data.map(p => [p.name, Number(p.price), mapCat(p.category), getEmoji(p.name)]);
+    }
+  }catch(e){ console.log(e); }
+  if(products.length===0){
+    container.innerHTML = `<div class="no-result">No product found. Check Admin or RLS policy.<br>Chat us on WhatsApp.</div>`;
+    return;
+  }
+  render();
+}
 function render(){
   const q = searchInput.value.toLowerCase();
   container.innerHTML = "";
@@ -141,7 +151,7 @@ function render(){
     found++;
     const div=document.createElement("div");
     div.className="product";
-    div.innerHTML = `<div class="img">${emoji}</div><h3>${name}</h3><div class="price">₦${price.toLocaleString("en-NG")}</div><button class="order-btn add-btn" onclick="addToCart('${name}',${price})">+ Add to Cart</button><a class="order-btn" href="https://wa.me/2348037660203?text=${encodeURIComponent("Hello Stevecollection, I wan order "+name)}" target="_blank">Order Now</a>`;
+    div.innerHTML = `<div class="img">${emoji}</div><h3>${name}</h3><div class="price">₦${price.toLocaleString("en-NG")}</div><button class="order-btn add-btn" onclick="addToCart('${name.replace(/'/g,"\\'")}',${price})">+ Add to Cart</button><a class="order-btn" href="https://wa.me/2348037660203?text=${encodeURIComponent("Hello Stevecollection, I wan order "+name)}" target="_blank">Order Now</a>`;
     container.appendChild(div);
   });
   if(found===0) container.innerHTML = `<div class="no-result">No product found for "${searchInput.value}" 😢<br>Try another name or chat us on WhatsApp.</div>`;
@@ -169,7 +179,7 @@ function openCart(){
   for(let n in cart){
     let p=products.find(x=>x[0]===n)[1];
     let sub=p*cart[n]; total+=sub;
-    box.innerHTML+=`<div class="cart-item"><span><b>${n}</b><br>₦${p.toLocaleString("en-NG")} x ${cart[n]}</span><span><button class="qty-btn" onclick="changeQty('${n}',-1)">-</button> <button class="qty-btn" onclick="changeQty('${n}',1)">+</button><br><b>₦${sub.toLocaleString("en-NG")}</b></span></div>`;
+    box.innerHTML+=`<div class="cart-item"><span><b>${n}</b><br>₦${p.toLocaleString("en-NG")} x ${cart[n]}</span><span><button class="qty-btn" onclick="changeQty('${n.replace(/'/g,"\\'")}',-1)">-</button> <button class="qty-btn" onclick="changeQty('${n.replace(/'/g,"\\'")}',1)">+</button><br><b>₦${sub.toLocaleString("en-NG")}</b></span></div>`;
   }
   document.getElementById("cartTotalText").textContent="Total: ₦"+total.toLocaleString("en-NG");
   document.getElementById("cartModal").classList.add("open");
@@ -195,7 +205,7 @@ document.querySelectorAll(".cat-btn").forEach(b=>{
     b.classList.add("active"); currentCat=b.dataset.cat; render();
   }
 });
-render();
+loadProducts();
 </script>
 </body>
 </html>
