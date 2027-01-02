@@ -52,10 +52,10 @@ footer{text-align:center;padding:20px;color:#6b7280;font-size:13px}
 <div id="idea" class="card">
 <h2>💡 Business Idea Generator</h2>
 <p>Type your skill, money and location. AI go give you 3 real ideas wey match your skill.</p>
-<label>Your Skill</label><input id="skill" placeholder="e.g hairstylist, I sabi cook, tailor, makeup">
+<label>Your Skill</label><input id="skill" placeholder="e.g Importer/perfume from china, hairstylist, I sabi cook">
 <label>How much you get? (₦)</label><input id="money" type="number" placeholder="5000">
 <label>Your Area for PH</label>
-<select id="area"><option>All PH</option><option>Oyigbo</option><option>Mile 1</option><option>Mile 3</option><option>D/Line</option><option>Trans-Amadi</option><option>Oil Mill</option><option>Rumuokoro</option><option>Choba</option><option>Artillery</option><option>Borikiri</option></select>
+<select id="area"><option>All PH</option><option>Oyigbo</option><option>Mile 1</option><option>Mile 3</option><option>D/Line</option><option>Trans-Amadi</option></select>
 <button class="btn" onclick="doAction(genIdea)">Generate My Hustle Ideas →</button>
 <div id="ideaOut" class="result hidden"></div>
 <button class="copy hidden" id="copyIdea" onclick="copyText('ideaOut')">📋 Copy</button>
@@ -73,7 +73,7 @@ footer{text-align:center;padding:20px;color:#6b7280;font-size:13px}
 <h2>📱 WhatsApp Status Generator</h2>
 <label>Product name</label><input id="pName" placeholder="e.g Perfume, Blender, Wig">
 <label>Price (₦)</label><input id="pPrice" type="number" placeholder="35000">
-<label>Your Area</label><select id="pArea"><option>All PH</option><option>Oyigbo</option><option>Mile 1</option><option>Mile 3</option><option>D/Line</option><option>Trans-Amadi</option><option>Oil Mill</option><option>PH</option></select>
+<label>Your Area</label><select id="pArea"><option>All PH</option><option>Oyigbo</option><option>Mile 1</option><option>Mile 3</option><option>D/Line</option><option>Trans-Amadi</option></select>
 <button class="btn" onclick="doAction(genStatus)">Generate 3 Status →</button>
 <div id="statusOut" class="result hidden"></div>
 <button class="copy hidden" id="copyStatus" onclick="copyText('statusOut')">📋 Copy</button>
@@ -89,7 +89,7 @@ footer{text-align:center;padding:20px;color:#6b7280;font-size:13px}
 </div>
 <div id="market" class="card hidden">
 <h2>🛒 PH Market Guide</h2>
-<p>Tap any item. We show you where to <b>buy cheap</b> for PH + how to sell am.</p>
+<p>Tap any item. We show you Warehouse where e cheap + Market where you fit buy.</p>
 <div class="grid" id="marketGrid"></div>
 <div id="marketOut" class="result hidden"></div>
 </div>
@@ -138,20 +138,24 @@ let areaSel=document.getElementById('area').value;
 let a=areaSel==='All PH'?'PH':areaSel;
 let mStr='₦'+m.toLocaleString();
 let ideas="";
-if(s.includes('hair')||s.includes('braid')||s.includes('stylist')||s.includes('wig')||s.includes('barb')||s.includes('salon')){
+if(s.includes('import')||s.includes('china')||s.includes('importer')){
+ideas=`1. IMPORT PERFUME FROM CHINA (₦${Math.max(50000,Math.round(m*0.6)).toLocaleString()})\nUse your ${raw} skill. Order 100-200 bottles of oil / designer perfume from China. Clear am for Trans-Amadi Warehouse. Sell 1 bottle ₦5k-₦15k. Profit ₦3k-₦8k per bottle.\n\n2. SUPPLY TO PH SHOPS / VENDORS (₦${Math.max(30000,Math.round(m*0.3)).toLocaleString()})\nNo sell one-one. Supply 10 shops for ${a} with 10 bottles each. Give them wholesale price, collect cash fast. 100 bottles = ₦300k-₦500k return.\n\n3. PRE-ORDER / GROUP BUYING (₦0 to start)\nPost perfume for Status, collect pre-order + deposit from customers for ${a}. Use their deposit to order from China. No risk, no full capital.`;
+} else if(s.includes('perfume')){
+ideas=`1. SELL PERFUME FOR ${a.toUpperCase()} (₦${Math.max(20000,Math.round(m*0.5)).toLocaleString()})\nBuy perfume cheap for Trans-Amadi Warehouse. Start with oil perfume 3ml - ₦1,500 to ₦3,000. Sell ₦5k-₦10k. 20 bottles = ₦100k+.\n\n2. PERFUME COMBO / GIFT PACK\nMake combo: 1 designer + 1 oil perfume = ₦15k. Sell as gift for birthday / owambe for ${a}. Post fine video.\n\n3. SUPPLY TO 5 SHOPS FOR ${a}\nGive 5 shops perfume on wholesale. They sell, you restock every week. Steady money.`;
+} else if(s.includes('hair')||s.includes('braid')||s.includes('stylist')||s.includes('wig')||s.includes('barb')||s.includes('salon')){
 ideas=`1. BRAIDING / WIG INSTALL FOR ${a.toUpperCase()} (₦${Math.max(2000,Math.round(m*0.2)).toLocaleString()} to start)\nUse your ${raw} skill. Charge ₦5k-₦15k per head. Do 2 heads per day = ₦10k-₦30k/day. Post before/after for Status.\n\n2. SELL HAIR + HAIR PRODUCTS (₦${Math.max(10000,Math.round(m*0.6)).toLocaleString()})\nBuy wigs, attachments, hair oil cheap for Mile 1. Sell to your customers. Add ₦3k-₦10k profit per wig.\n\n3. HAIR CLASS / HOME SERVICE (₦0 to start)\nTeach 3 girls for ${a} how to braid for ₦20k each = ₦60k. Offer home service, collect transport + service fee.`;
-} else if(s.includes('cook')||s.includes('chef')||s.includes('food')||s.includes('bake')||s.includes('cake')||s.includes('sabi cook')){
+} else if(s.includes('cook')||s.includes('chef')||s.includes('food')||s.includes('bake')||s.includes('cake')){
 ideas=`1. FOOD PACK / SMALL CHOPS (₦10k)\nUse your ${raw} skill. Cook puff puff, small chops, jollof pack. Sell 30 packs x ₦1,000 = ₦30k per day for ${a}.\n\n2. SOUP / STEW ON ORDER (₦${Math.max(5000,Math.round(m*0.5)).toLocaleString()})\nCook egusi, ogbono, stew for workers for ${a} every weekend. Charge ₦8k-₦15k per pot. 4 customers = ₦40k/week.\n\n3. ZOBO + SNACKS SUPPLY (₦5k)\nSupply zobo + meat pie to 5 shops for ${a} daily. Each shop buy 10 bottles = 50 bottles x ₦500 profit = ₦25k/day.`;
 } else if(s.includes('tailor')||s.includes('sew')||s.includes('fashion')||s.includes('design')){
 ideas=`1. QUICK AMENDMENTS FOR ${a.toUpperCase()} (₦0 to start)\nUse your ${raw} skill. Amend clothes, sew senator, fix zip. Charge ₦1k-₦5k per cloth. 5 cloths/day = ₦15k/day.\n\n2. SELL THRIFT + REWORK (₦${Math.max(10000,Math.round(m*0.6)).toLocaleString()})\nBuy okrika for Oil Mill, rework am, sell as boutique style for ${a}. Profit ₦3k-₦8k per cloth.\n\n3. SCHOOL / CHURCH UNIFORM CONTRACT\nSew uniforms for 1 school/church for ${a}. 30 uniforms x ₦5k profit = ₦150k per term.`;
 } else if(s.includes('makeup')||s.includes('lash')||s.includes('nail')||s.includes('beauty')){
-ideas=`1. MAKEUP / GELE FOR OWAMBE (₦${Math.max(5000,Math.round(m*0.3)).toLocaleString()})\nUse your ${raw} skill. Charge ₦10k-₦25k per face for ${a} owambe. 2 faces on Saturday = ₦50k.\n\n2. SELL SKINCARE + PERFUME (₦${Math.max(10000,Math.round(m*0.5)).toLocaleString()})\nBuy skincare, perfume oil cheap for Mile 1. Sell to your makeup customers. Repeat buyers every 2 weeks.\n\n3. NAIL / LASH HOME SERVICE (₦0 to start)\nDo home service for ${a}. Charge ₦5k-₦8k per client + transport. Post fine photos for Status daily.`;
+ideas=`1. MAKEUP / GELE FOR OWAMBE (₦${Math.max(5000,Math.round(m*0.3)).toLocaleString()})\nUse your ${raw} skill. Charge ₦10k-₦25k per face for ${a} owambe. 2 faces on Saturday = ₦50k.\n\n2. SELL SKINCARE + PERFUME (₦${Math.max(10000,Math.round(m*0.5)).toLocaleString()})\nBuy skincare, perfume oil cheap for Trans-Amadi Warehouse. Sell to your makeup customers. Repeat buyers every 2 weeks.\n\n3. NAIL / LASH HOME SERVICE (₦0 to start)\nDo home service for ${a}. Charge ₦5k-₦8k per client + transport. Post fine photos for Status daily.`;
 } else if(s.includes('phone')||s.includes('repair')||s.includes('laptop')||s.includes('tech')){
 ideas=`1. PHONE REPAIR + ACCESSORIES FOR ${a.toUpperCase()}\nUse your ${raw} skill. Fix screen, charging port. Charge ₦5k-₦15k per repair. Sell charger, earpiece with profit ₦1k-₦3k each.\n\n2. DATA / AIRTIME + POS AGENT (₦15k)\nEverybody for ${a} need data. Start small, add POS later. 50 customers/day = steady cash.\n\n3. PHONE SELLING (UK USED)\nBuy 2 UK used phones with ${mStr}, sell with ₦10k-₦20k profit each for ${a}. Post for Status.`;
 } else if(s.includes('drive')||s.includes('rider')||s.includes('delivery')||s.includes('keke')){
 ideas=`1. DELIVERY FOR SHOPS FOR ${a.toUpperCase()} (₦0 to start)\nUse your ${raw} skill. Deliver for 5 shops for ${a}. Charge ₦500-₦1,500 per delivery. 10 deliveries = ₦10k/day.\n\n2. FOOD / MARKET RUNS\nHelp workers for ${a} buy market + deliver. Charge service fee ₦1k-₦2k per run.\n\n3. DATA / AIRTIME AGENT (₦15k)\nAdd data selling while you dey ride. Everybody need data for ${a}.`;
 } else {
-ideas=`1. WHATSAPP HANDLER (₦0 to start)\nHelp 5 shops for ${a} post daily. Charge ₦5k/month each = ₦25k/month. Use your ${raw} skill to make their posts fine.\n\n2. SELL FAST ITEMS WITH ${mStr}\nBuy perfume, skincare, phone accessories cheap for Mile 1 / Mile 3. Sell for ${a} with ₦1k-₦5k profit each. Start with 5-10 items.\n\n3. DATA / AIRTIME AGENT (₦15k)\nEverybody for ${a} need data. Start small, add POS later.`;
+ideas=`1. WHATSAPP HANDLER (₦0 to start)\nHelp 5 shops for ${a} post daily. Charge ₦5k/month each = ₦25k/month. Use your ${raw} skill to make their posts fine.\n\n2. SELL FAST ITEMS WITH ${mStr}\nBuy perfume, skincare, phone accessories cheap for Trans-Amadi Warehouse / Mile 1. Sell for ${a} with ₦1k-₦5k profit each. Start with 5-10 items.\n\n3. DATA / AIRTIME AGENT (₦15k)\nEverybody for ${a} need data. Start small, add POS later.`;
 }
 let el=document.getElementById('ideaOut');el.innerText=`🔥 3 HUSTLES FOR YOU for ${a} with ${mStr} — Skill: ${raw}\n\n${ideas}`;el.classList.remove('hidden');document.getElementById('copyIdea').classList.remove('hidden');
 }
@@ -170,16 +174,16 @@ let rev=packs*price;let cost=Math.round(rev*0.55);let profit=rev-cost;
 let el=document.getElementById('cookOut');el.innerText=`🍚 COOK & SELL PLAN: ${f}\n\nYou sell ${packs} packs x ₦${price.toLocaleString()} = ₦${rev.toLocaleString()} per day\nYour cost: ~₦${cost.toLocaleString()}\nYOUR PROFIT PER DAY: ₦${profit.toLocaleString()}\nPer month (26 days): ₦${(profit*26).toLocaleString()}`;el.classList.remove('hidden');
 }
 const MARKETS=[
-{name:"🌸 Perfume",best:"Mile 1, Mile 3, Oil Mill",tip:"Buy cheap for: Mile 1, Mile 3, Oil Mill. Start with oil perfume 3ml - ₦1,500 to ₦3,000. Sell am for WhatsApp / Status to customers for PH."},
-{name:"💇‍♀️ Hair / Wig",best:"Mile 1 Market, D/Line",tip:"Buy cheap for: Mile 1 Market, D/Line. Bone straight & braided wigs dey move fast. Sell am for WhatsApp, post video."},
-{name:"👟 Sneakers / Slides",best:"Mile 3, Oil Mill, Rumuokoro",tip:"Buy cheap for: Mile 3, Oil Mill. Slides ₦8k-₦15k dey sell fast. Sell am to students & workers for your area."},
-{name:"🧴 Skincare / Cream",best:"Mile 1, Oil Mill",tip:"Buy cheap for: Mile 1, Oil Mill. Sell combo pack to girls for PH for WhatsApp."},
-{name:"📱 Phone Accessories",best:"Mile 3, Garrison, Rumuokoro",tip:"Buy cheap for: Mile 3. Charger, earpiece, power bank. Profit ₦1k-₦3k per item."},
-{name:"👕 Okrika / Thrift",best:"Oil Mill, Mile 1, Creek Road",tip:"Buy cheap for: Oil Mill, Mile 1. Go Wednesday / Saturday morning. Wash + iron, sell for double."},
-{name:"🌀 Blender",best:"Mile 1, Mile 3, Oil Mill",tip:"Buy cheap for: Mile 1, Mile 3. Check motor well. Sell am with 1 week test."},
-{name:"🍚 Rice Bag",best:"Mile 1, Mile 3, Oil Mill",tip:"Buy cheap for: Mile 1, Mile 3, Oil Mill. Check 3 shops before you buy. Price dey change every week."},
-{name:"💧 Hair Oil / Edge Control",best:"Mile 1, D/Line",tip:"Buy cheap for: Mile 1, D/Line. Sell to 5 salons for PH, you don make money."},
-{name:"⌚ Wristwatch / Jewelry",best:"Mile 3, D/Line, Garrison",tip:"Buy cheap for: Mile 3, D/Line. Fashion watch ₦5k-₦12k dey sell fast for guys."}
+{name:"🌸 Perfume",best:"Trans-Amadi Warehouse",tip:"WAREHOUSE: Trans-Amadi Warehouse — cheapest for bulk perfume. Market: Mile 1, Mile 3. Start with oil perfume 3ml - ₦1,500 to ₦3,000. Sell am for WhatsApp / Status for PH."},
+{name:"💇‍♀️ Hair / Wig",best:"Mile 1 Market, D/Line",tip:"WAREHOUSE: Mile 1 Warehouse. Market: Mile 1, D/Line. Bone straight & braided wigs dey move fast. Sell am for WhatsApp, post video."},
+{name:"👟 Sneakers / Slides",best:"Mile 3, Oil Mill",tip:"WAREHOUSE: Mile 3 Warehouse. Market: Mile 3, Oil Mill. Slides ₦8k-₦15k dey sell fast."},
+{name:"🧴 Skincare / Cream",best:"Mile 1, Trans-Amadi",tip:"WAREHOUSE: Trans-Amadi Warehouse. Market: Mile 1. Sell combo pack to girls for PH for WhatsApp."},
+{name:"📱 Phone Accessories",best:"Mile 3, Garrison",tip:"WAREHOUSE: Mile 3 Warehouse. Market: Mile 3, Garrison. Charger, earpiece, power bank. Profit ₦1k-₦3k per item."},
+{name:"👕 Okrika / Thrift",best:"Oil Mill, Mile 1",tip:"WAREHOUSE: Oil Mill Bale Warehouse. Market: Oil Mill, Mile 1. Go Wednesday / Saturday morning. Wash + iron, sell for double."},
+{name:"🌀 Blender",best:"Mile 1, Mile 3",tip:"WAREHOUSE: Mile 3 Electronics Warehouse. Market: Mile 1, Mile 3. Check motor well. Sell am with 1 week test."},
+{name:"🍚 Rice Bag",best:"Mile 1, Mile 3",tip:"WAREHOUSE: Trans-Amadi / Oil Mill Rice Warehouse. Market: Mile 1, Mile 3. Check 3 shops before you buy. Price dey change every week."},
+{name:"💧 Hair Oil / Edge Control",best:"Mile 1, D/Line",tip:"WAREHOUSE: Mile 1 Warehouse. Market: Mile 1, D/Line. Sell to 5 salons for PH."},
+{name:"⌚ Wristwatch / Jewelry",best:"Mile 3, D/Line",tip:"WAREHOUSE: Mile 3 Warehouse. Market: Mile 3, D/Line. Fashion watch ₦5k-₦12k dey sell fast for guys."}
 ];
 let grid=document.getElementById('marketGrid');
 MARKETS.forEach(m=>{
