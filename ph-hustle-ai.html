@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Port Harcourt Hustle AI | Make Money for PH</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#fff7ed;color:#222;line-height:1.5}
+header{background:#ea580c;color:#fff;text-align:center;padding:28px 15px}
+header h1{font-size:28px}
+header p{font-size:14px;margin-top:6px}
+.badge{display:inline-block;background:#fff;color:#ea580c;padding:5px 12px;border-radius:20px;font-weight:bold;font-size:12px;margin-top:10px}
+.container{max-width:650px;margin:auto;padding:20px 15px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:18px}
+.tab{border:2px solid #ea580c;background:#fff;color:#ea580c;padding:9px 12px;border-radius:20px;font-weight:bold;font-size:13px;cursor:pointer}
+.tab.active{background:#ea580c;color:#fff}
+.card{background:#fff;border:1px solid #fed7aa;border-radius:14px;padding:18px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.card h2{font-size:20px;margin-bottom:6px}
+.card p{font-size:13px;color:#666;margin-bottom:12px}
+label{font-weight:bold;font-size:13px;display:block;margin-top:10px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;margin-top:5px;font-size:15px}
+textarea{min-height:70px}
+button.main{width:100%;background:#ea580c;color:#fff;border:none;padding:14px;border-radius:9px;font-weight:bold;font-size:16px;margin-top:14px;cursor:pointer}
+button.main:hover{background:#c2410c}
+.result{background:#fffbeb;border:1px dashed #ea580c;border-radius:10px;padding:14px;margin-top:15px;white-space:pre-line;font-size:14px;display:none}
+.small{font-size:12px;color:#888;text-align:center;margin-top:14px}
+footer{background:#1c1917;color:#fff;text-align:center;padding:22px 15px;margin-top:25px}
+footer a{color:#fdba74;text-decoration:none;font-weight:bold}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🔥 Port Harcourt Hustle AI</h1>
+<p>Your PH Partner to Make Money — Business Ideas, Profit, Captions & Cooking</p>
+<span class="badge">FREE • NO SIGN UP • FOR PH HUSTLERS</span>
+</header>
+
+<main class="container">
+<div class="tabs">
+<button class="tab active" onclick="showTab('idea',this)">💡 Business Idea</button>
+<button class="tab" onclick="showTab('profit',this)">💰 Profit Calc</button>
+<button class="tab" onclick="showTab('caption',this)">📱 WhatsApp Status</button>
+<button class="tab" onclick="showTab('cook',this)">🍚 Cook & Sell</button>
+<button class="tab" onclick="showTab('market',this)">🛒 PH Market</button>
+</div>
+
+<!-- IDEA -->
+<div id="idea" class="card tool">
+<h2>💡 Business Idea Generator</h2>
+<p>Type your skill, money and location. AI go give you 3 real ideas.</p>
+<label>Your Skill (e.g. I sabi cook, I sabi hair)</label>
+<input id="skill" placeholder="e.g. I sabi cook">
+<label>How much you get? (₦)</label>
+<input id="capital" type="number" placeholder="e.g. 50000">
+<label>Your Area for PH</label>
+<select id="area"><option>Oyigbo</option><option>Mile 1</option><option>D/Line</option><option>Trans-Amadi</option><option>Choba</option><option>Rumuokoro</option><option>Other PH</option></select>
+<button class="main" onclick="genIdea()">Generate My Hustle Ideas →</button>
+<div id="ideaResult" class="result"></div>
+</div>
+
+<!-- PROFIT -->
+<div id="profit" class="card tool" style="display:none">
+<h2>💰 Profit Calculator</h2>
+<p>No more loss. Know your real profit.</p>
+<label>How much you buy am? (₦)</label>
+<input id="buy" type="number" placeholder="e.g. 50000">
+<label>How much you sell am? (₦)</label>
+<input id="sell" type="number" placeholder="e.g. 65000">
+<label>Transport / Extra Cost (₦)</label>
+<input id="extra" type="number" value="0">
+<button class="main" onclick="calcProfit()">Calculate Profit →</button>
+<div id="profitResult" class="result"></div>
+</div>
+
+<!-- CAPTION -->
+<div id="caption" class="card tool" style="display:none">
+<h2>📱 WhatsApp Status Writer</h2>
+<p>Make traders buy from you. AI go write sweet caption.</p>
+<label>Wetin you dey sell?</label>
+<input id="product" placeholder="e.g. Blender, Palm Oil, Hair">
+<label>Price (₦)</label>
+<input id="price" placeholder="e.g. 25000">
+<button class="main" onclick="genCaption()">Write My Status →</button>
+<div id="captionResult" class="result"></div>
+</div>
+
+<!-- COOK -->
+<div id="cook" class="card tool" style="display:none">
+<h2>🍚 Cook & Sell</h2>
+<p>You get ingredients? AI go tell you wetin to cook and how to sell am.</p>
+<label>Wetin you get for kitchen?</label>
+<input id="ingredients" placeholder="e.g. rice, carrot, chicken">
+<button class="main" onclick="genCook()">What I Fit Cook? →</button>
+<div id="cookResult" class="result"></div>
+</div>
+
+<!-- MARKET -->
+<div id="market" class="card tool" style="display:none">
+<h2>🛒 PH Market Guide</h2>
+<p>Where to buy cheap for PH.</p>
+<label>Wetin you want buy?</label>
+<select id="marketItem"><option>Palm Oil</option><option>Rice (Bag)</option><option>Garri</option><option>Fish</option><option>Blender / Kitchen</option><option>Safety Helmet / Boots</option></select>
+<button class="main" onclick="genMarket()">Show Me Where →</button>
+<div id="marketResult" class="result"></div>
+</div>
+
+<p class="small">Free 5 uses per day. For unlimited + Business Plan, WhatsApp us. Built by Steve — Port Harcourt.</p>
+</main>
+
+<footer>
+<h3>Port Harcourt Hustle AI</h3>
+<p>Built for hustlers in Oyigbo, Mile 1, D/Line & all PH.</p>
+<p><a href="https://wa.me/2348037660203?text=Hello%20PH%20Hustle%20AI%2C%20I%20want%20Premium">Chat on WhatsApp for Premium ₦1,000/month</a></p>
+<p style="font-size:12px;color:#a8a29e;margin-top:10px">© 2027 Port Harcourt Hustle AI. All rights reserved.</p>
+</footer>
+
+<script>
+function showTab(id,btn){
+document.querySelectorAll('.tool').forEach(e=>e.style.display='none');
+document.getElementById(id).style.display='block';
+document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+btn.classList.add('active');
+}
+function show(id,txt){let d=document.getElementById(id);d.style.display='block';d.textContent=txt;}
+
+function genIdea(){
+let skill=document.getElementById('skill').value||'cooking';
+let cap=Number(document.getElementById('capital').value)||50000;
+let area=document.getElementById('area').value;
+let ideas="";
+if(cap<20000){
+ideas=`🔥 3 HUSTLES FOR YOU for ${area} with ₦${cap.toLocaleString()} — Skill: ${skill}\n\n1. WHATSAPP HANDLER / STATUS SELLER (₦0 to start)\nHelp 5 shops for ${area} post their products daily. Charge ₦5k/month each = ₦25k/month.\nStep: Today, message 10 shops, show them sample status.\n\n2. FOOD PACK / SNACKS (₦10k to start)\nUse your ${skill} skill. Cook small chops, puff puff, zobo. Sell for workers for ${area} for lunch.\nIf you sell 30 packs x ₦1,000 = ₦30k per day.\n\n3. DATA / AIRTIME + RECHARGE CARD AGENT (₦15k to start)\nEverybody for ${area} need data. Start small, add POS later.`;
+}else if(cap<100000){
+ideas=`🔥 3 HUSTLES FOR YOU for ${area} with ₦${cap.toLocaleString()} — Skill: ${skill}\n\n1. PALM OIL / FOODSTUFF REPACKING (₦${cap.toLocaleString()})\nBuy palm oil for Mile 1 or Oyigbo market, repackage for 1 litre, 2 litres. Sell for working mothers.\nProfit fit be ₦300-₦500 per litre.\n\n2. SMALL CHOPS + FOOD DELIVERY\nUse ${skill}. Cook jollof, fried rice, ofada for offices for ${area}. Take order for WhatsApp before you cook — no waste.\n\n3. THRIFT / OKRIKA + KITCHEN ITEMS\nBuy bale small-small, sell for WhatsApp Status. People for PH love cheap quality.`;
+}else{
+ideas=`🔥 3 HUSTLES FOR YOU for ${area} with ₦${cap.toLocaleString()} — Skill: ${skill}\n\n1. MINI MART / PROVISION SHOP\nOpen small shop for ${area}. Focus on rice, oil, milk, noodles — wetin people buy every day.\nUse this AI to calculate profit everyday.\n\n2. LOGISTICS / DELIVERY FOR PH SHOPS\nBuy one used bike or partner with rider. Deliver for shops for ${area}. Charge ₦1,000-₦2,000 per delivery.\n\n3. CATERING + EVENT FOOD\nUse ${skill}. Start with small parties for ${area}, 50 plates. Take 50% deposit before you cook.`;
+}
+show('ideaResult',ideas);
+}
+
+function calcProfit(){
+let buy=Number(document.getElementById('buy').value)||0;
+let sell=Number(document.getElementById('sell').value)||0;
+let extra=Number(document.getElementById('extra').value)||0;
+let cost=buy+extra;
+let profit=sell-cost;
+let margin=sell>0?Math.round(profit/sell*100):0;
+let advice=profit>0?`✅ YOU DEY MAKE PROFIT!\n\nYou buy: ₦${buy.toLocaleString()}\nExtra: ₦${extra.toLocaleString()}\nTotal Cost: ₦${cost.toLocaleString()}\nYou sell: ₦${sell.toLocaleString()}\n\nYOUR PROFIT: ₦${profit.toLocaleString()}\nMargin: ${margin}%\n\nTo make ₦50k this month, you need sell this product ${Math.ceil(50000/Math.max(profit,1))} times.\nTip: If you increase price by ₦500, your profit go increase by ₦500 per sale — try am.`:`❌ YOU DEY LOSE MONEY!\n\nTotal Cost: ₦${cost.toLocaleString()}\nYou sell: ₦${sell.toLocaleString()}\nLoss: ₦${Math.abs(profit).toLocaleString()}\n\nAdvice: Increase price to at least ₦${(cost+1000).toLocaleString()} or find cheaper supplier for PH. No sell at loss again.`;
+show('profitResult',advice);
+}
+
+function genCaption(){
+let p=document.getElementById('product').value||'Blender';
+let pr=document.getElementById('price').value||'25,000';
+let txt=`🔥 3 WHATSAPP STATUS FOR YOUR ${p.toUpperCase()} — COPY & POST!\n\n1. URGENT:\n"${p} don land for PH! 🔥 Only ₦${pr}. Stock dey finish fast. DM me now before e finish. Delivery for Oyigbo, Mile 1, D/Line available. No dull!"\n\n2. TRUST:\n"My customers for PH don confirm am — this ${p} na original, no fake. ₦${pr} only. You fit pay on delivery for Oyigbo. Chat me now!"\n\n3. STORY:\n"Yesterday one mama for Trans-Amadi buy this ${p} for ₦${pr}, today she don call me say e sweet her. Na why I dey sell am. Who be next?"\n\nHashtags: #PortHarcourt #PHHustle #Oyigbo #BuyForPH`;
+show('captionResult',txt);
+}
+
+function genCook(){
+let ing=(document.getElementById('ingredients').value||'rice, carrot, chicken').toLowerCase();
+let txt="";
+if(ing.includes('rice')){
+txt=`🍚 FRIED RICE — YOU FIT COOK & SELL AM!\n\nYou get: ${ing}\n\nRECIPE (for 6 plates):\n1. Parboil rice 10 mins, wash am.\n2. Fry carrot, peas, onion, pepper for oil 3 mins.\n3. Add rice, add seasoning, chicken stock, small curry. Cover low heat 15 mins.\n4. Fry chicken separately, add am on top.\n\nSELL AS BUSINESS:\n6 plates x ₦2,500 = ₦15,000\nCost ~ ₦8,000\nProfit ~ ₦7,000 per pot.\nPost for WhatsApp: "Fried Rice don ready for Oyigbo! ₦2,500 per plate, delivery available!"`;
+}else if(ing.includes('yam')||ing.includes('potato')){
+txt=`🍠 YAM & EGG SAUCE — FAST SELLER!\n\nYou get: ${ing}\n\nBoil yam soft, fry egg with pepper, onion, tomato. Serve hot.\nSell for ₦2,000 per plate for workers for PH. E dey sell for morning well well.`;
+}else{
+txt=`🍲 YOU FIT COOK JOLLOF / STEW WITH THIS!\n\nYou get: ${ing}\n\nGeneral PH Hustle Recipe:\nBlend pepper + onion + tomato, fry for oil, add seasoning, add your main (rice / yam / spaghetti). Cook low heat.\n\nTo sell: Pack am for take-away, price ₦2,000-₦2,500. Take order for WhatsApp first — no waste.\n\nNeed exact recipe? Type "rice, carrot, chicken" or "yam, egg" for full recipe.`;
+}
+show('cookResult',txt);
+}
+
+function genMarket(){
+let item=document.getElementById('marketItem').value;
+let map={
+"Palm Oil":"🛢️ PALM OIL FOR PH:\nBest: Mile 1 Market, Oil Mill Market, Oyigbo Market.\nBuy 25 litres keg — ask for wholesale price, no buy retail.\nTip: Buy for early morning, price dey cheaper. Repackage for 1L, 2L sell for working mothers.",
+"Rice (Bag)":"🍚 RICE BAG FOR PH:\nBest: Mile 1, Mile 3 Market, Oil Mill.\nCheck 50kg bag price for 3 shops before you buy. Ask for 'foreign vs local' — local dey cheaper, profit pass.",
+"Garri":"🫘 GARRI FOR PH:\nBest: Oil Mill, Oyigbo, Rumuokoro Market.\nBuy from Ikwere / Delta suppliers — e dey whiter and dey sell pass.",
+"Fish":"🐟 FISH FOR PH:\nBest: Creek Road Market, Kaa Market, Bori Camp area.\nBuy early morning 6am. Fresh fish cheap pass.",
+"Blender / Kitchen":"🍳 BLENDER / KITCHEN FOR PH:\nBest: Mile 1, Ikoku, Trade Fair area.\nCheck 2-3 shops, test am before you pay. Sell with warranty — customers trust you pass.",
+"Safety Helmet / Boots":"🦺 SAFETY FOR PH:\nBest: Ikoku, Trans-Amadi, Oil Mill industrial area.\nCompanies for Trans-Amadi dey buy bulk — target them, no be only retail."
+};
+show('marketResult',map[item]||"Check Mile 1 Market — e get everything for PH.");
+}
+</script>
+</body>
+</html>
